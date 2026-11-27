@@ -75,8 +75,8 @@ from linuxblaster_control.protocol.params import Param
 
 
 def test_table_size_and_unique_addresses():
-    assert len(FEATURES) == 26
-    assert len(FEATURES_BY_PARAM) == 26
+    assert len(FEATURES) == 25
+    assert len(FEATURES_BY_PARAM) == 25
 
 
 def test_verified_effect_addresses():
@@ -1045,6 +1045,7 @@ from linuxblaster_control.device.connection import connect
 from linuxblaster_control.device.state import Connection
 from linuxblaster_control.device.worker import ConnectionChanged, DeviceWorker, StateChanged, WriteFailed
 from linuxblaster_control.protocol import commands
+from linuxblaster_control.protocol.features import FEATURES
 from linuxblaster_control.protocol.params import WRITE_PARAM, Param
 
 from tests.device.fake_g6 import FakeG6
@@ -1150,7 +1151,7 @@ def test_output_change_on_the_device_reads_everything_again(worker, fake):
     fake.switch_output_on_device(commands.OUTPUT_HEADPHONES)
     worker.step(timeout=0)
     new_requests = fake.written[reads_before:]
-    assert sum(1 for r in new_requests if r[1] == 0x11) >= 26  # every feature read again
+    assert sum(1 for r in new_requests if r[1] == 0x11) >= len(FEATURES)  # every feature read again
 
 
 def test_unplug_disconnects(worker, fake, events):
@@ -1633,7 +1634,7 @@ Tell the user: the watch runs 40 s; during it, short-press the Scout button twic
 .venv/bin/python -m linuxblaster_control.tools.watch --seconds 40 | tee docs/evidence/watch-2026-11-27.txt
 ```
 
-Expected: `connection: connected`, one `changed:` line with all 26 features plus output, DAC filter and status, then `status=… scout on …` and `status=… scout off …` lines (plus `11` value changes from the Scout preset) when the button is pressed. Commit the evidence:
+Expected: `connection: connected`, one `changed:` line with all 25 features plus output, DAC filter and status, then `status=… scout on …` and `status=… scout off …` lines (plus `11` value changes from the Scout preset) when the button is pressed. Commit the evidence:
 
 ```bash
 git add docs/evidence/watch-2026-11-27.txt
