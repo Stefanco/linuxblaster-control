@@ -8,3 +8,6 @@ blocking mode; handle_events() waited forever without an event. Fixed in 5e90c40
 Run 2 (with the fix): user reported "works". Request: equalizer presets (planned for 6b).
 
 Run 3 (after 7e13082): Scout presses — mixer pane stayed usable (user: yes); SBX switch usable while Scout on (user: "I think so"). No warnings in the log. Feedback: the GUI looks dated ("not modern"); equalizer presets missing (planned for 6b).
+
+Run 4 (plan 6b, dark teal look): first try — user could not hear the ±4 dB presets clearly. EQ verified by ear with a telephone curve (docs/evidence/listen-eq-2026-11-27.txt); Smart Volume masks EQ changes. Presets made ~1.5x stronger + Smart Volume hint (cf2bc78).
+Run 5: user "approved" (presets audible, look OK). No errors in the log.

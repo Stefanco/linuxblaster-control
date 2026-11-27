@@ -16,6 +16,8 @@
 
 ## Built-in presets (dB; preamp lowered by the largest boost so nothing clips)
 
+> **Revised after the live check (cf2bc78):** the ±4 dB curves below were too subtle; the shipped presets are ~1.5x stronger (Rock 6/5/3/0/-2/-2/0/3/5/5 pre -6, Alternative 4/4/2/0/-2/0/2/4/4/2 pre -4, Punk 3/5/2/0/0/2/4/5/3/2 pre -5, Metal 6/6/3/-2/-4/-2/2/5/5/3 pre -6, Loudness 6/5/2/0/0/0/0/2/5/5 pre -6). Layout fixes from the look review: 347e46a.
+
 | Preset | 31 | 62 | 125 | 250 | 500 | 1k | 2k | 4k | 8k | 16k | Preamp |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Flat | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
