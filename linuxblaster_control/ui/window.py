@@ -3,12 +3,16 @@
 Until the G6 is connected, a page says what's wrong and what to do.
 """
 
+from pathlib import Path
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
+    QFileDialog,
     QHBoxLayout,
     QLabel,
     QListWidget,
     QMainWindow,
+    QPushButton,
     QScrollArea,
     QStackedWidget,
     QVBoxLayout,
@@ -22,10 +26,12 @@ from linuxblaster_control.device.state import Connection
 from linuxblaster_control.protocol.commands import OUTPUT_SPEAKERS
 from linuxblaster_control.protocol.features import FEATURES, OUTPUT
 from linuxblaster_control.mixer.controls import MIXER_CONTROLS
+from linuxblaster_control.profiles.paths import profiles_dir
 from linuxblaster_control.ui.autoeq_dialog import AutoEqDialog
 from linuxblaster_control.ui.availability import effect_availability
 from linuxblaster_control.ui.controller import DIRECT_MODE_ON
 from linuxblaster_control.ui.panes import MixerPane, PlaybackPane, RecordingPane, SbxPane
+from linuxblaster_control.ui.profile_actions import load_profile, save_profile
 
 CONNECTION_TEXT = {
     Connection.NOT_FOUND: "No Sound BlasterX G6 found.\n\nConnect it with a USB data cable and switch it on. "
@@ -57,11 +63,14 @@ def _on(flag: bool) -> str:
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, controller, open_autoeq=None):
+    def __init__(self, controller, open_autoeq=None, pick_save_path=None, pick_open_path=None):
         super().__init__()
         self.setWindowTitle("Linuxblaster Control")
         self._controller = controller
         self._open_autoeq = open_autoeq or self._open_autoeq_dialog
+        self._pick_save_path = pick_save_path or self._ask_save_path
+        self._pick_open_path = pick_open_path or self._ask_open_path
+        self._mixer_values: dict = {}
         self._autoeq_database = None
         self._autoeq_cache = None
         self.sbx_pane = SbxPane(controller)
@@ -98,6 +107,12 @@ class MainWindow(QMainWindow):
         side.addWidget(self.title)
         side.addSpacing(12)
         side.addWidget(self.nav, 1)
+        self.save_profile_button = QPushButton("Save profile…")
+        self.load_profile_button = QPushButton("Load profile…")
+        self.save_profile_button.clicked.connect(self._save_profile)
+        self.load_profile_button.clicked.connect(self._load_profile)
+        side.addWidget(self.save_profile_button)
+        side.addWidget(self.load_profile_button)
         side.addWidget(self.status_text)
         self.status_text.setParent(self.sidebar)
 
@@ -136,6 +151,32 @@ class MainWindow(QMainWindow):
         dialog.setParent(self, dialog.windowFlags())
         dialog.exec()
 
+    def _save_profile(self) -> None:
+        if self._state is None:
+            self.show_message("The G6's settings haven't been read yet.")
+            return
+        path = self._pick_save_path()
+        if path is not None:
+            for text in save_profile(self._state, self._mixer_values, path):
+                self.show_message(text)
+
+    def _load_profile(self) -> None:
+        path = self._pick_open_path()
+        if path is not None:
+            for text in load_profile(path, self._controller):
+                self.show_message(text)
+
+    def _ask_save_path(self):
+        profiles_dir().mkdir(parents=True, exist_ok=True)
+        name, _ = QFileDialog.getSaveFileName(self, "Save profile", str(profiles_dir()), "Profiles (*.json)")
+        if not name:
+            return None
+        return Path(name) if name.endswith(".json") else Path(name + ".json")
+
+    def _ask_open_path(self):
+        name, _ = QFileDialog.getOpenFileName(self, "Load profile", str(profiles_dir()), "Profiles (*.json)")
+        return Path(name) if name else None
+
     # --- slots for the bridges ---------------------------------------------------
 
     def show_connection(self, connection: Connection) -> None:
@@ -156,6 +197,7 @@ class MainWindow(QMainWindow):
         self._update_status_text()
 
     def show_mixer_values(self, keys, values) -> None:
+        self._mixer_values.update(values)
         for pane in self.panes:
             pane.show_mixer(keys, values)
         if "clock_source" in keys:

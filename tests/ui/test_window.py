@@ -163,3 +163,15 @@ def test_autoeq_dialog_opens_with_the_output(qtbot):
     window.show_device_state(frozenset(FEATURES) | {"status", "output"}, state())
     window.sbx_pane.eq_panel.autoeq_button.click()
     assert opened == [True]  # the sample state's output is Speakers
+
+
+def test_profile_buttons_use_the_pickers(qtbot, tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    path = tmp_path / "p.json"
+    window = MainWindow(FakeController(), pick_save_path=lambda: path, pick_open_path=lambda: None)
+    qtbot.addWidget(window)
+    window.show_device_state(frozenset(FEATURES) | {"status", "output", "dac_filter"}, state())
+    window.show_mixer_values(frozenset({"capture_source"}), {"capture_source": 0})
+    window.save_profile_button.click()
+    assert path.exists()
+    window.load_profile_button.click()  # picker cancelled: nothing happens
