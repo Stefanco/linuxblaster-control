@@ -113,3 +113,28 @@ def test_an_update_after_the_last_choice_is_shown_on_release(qtbot):
     slider.set_value(5.0)  # the device answers after the user's last move
     slider.slider.setSliderDown(False)
     assert slider.value_text.text() == "+5.0 dB"
+
+
+def test_switch_is_drawn_as_a_toggle_and_clickable_everywhere(qtbot):
+    from PySide6.QtCore import QPoint
+
+    switch = SwitchButton("Bass")
+    qtbot.addWidget(switch)
+    switch.set_value(0.0)
+    switch.resize(switch.sizeHint())
+    assert switch.sizeHint().width() > 36  # the track plus the text
+    assert switch.hitButton(QPoint(switch.width() - 2, switch.height() // 2))
+    switch.grab()  # painting must not fail
+
+
+def test_vertical_slider(qtbot):
+    from PySide6.QtCore import Qt
+
+    slider = ValueSlider("62", -12.0, 12.0, 0.5, decibels, vertical=True)
+    qtbot.addWidget(slider)
+    assert slider.slider.orientation() == Qt.Orientation.Vertical
+    slider.set_value(0.0)
+    chosen = []
+    slider.value_chosen.connect(chosen.append)
+    slider.slider.setValue(slider.slider.value() + 2)
+    assert chosen == [1.0]

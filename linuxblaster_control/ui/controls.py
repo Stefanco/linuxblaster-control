@@ -9,8 +9,11 @@ Rules for all of them:
 
 from collections.abc import Callable
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QCheckBox, QComboBox, QHBoxLayout, QLabel, QSlider, QWidget
+from PySide6.QtCore import QRectF, QSize, Qt, Signal
+from PySide6.QtGui import QColor, QPainter
+from PySide6.QtWidgets import QCheckBox, QComboBox, QHBoxLayout, QLabel, QSlider, QVBoxLayout, QWidget
+
+from linuxblaster_control.ui import theme
 
 
 class _DeviceValue:
@@ -42,22 +45,33 @@ class ValueSlider(QWidget, _DeviceValue):
 
     value_chosen = Signal(float)
 
-    def __init__(self, label: str, minimum: float, maximum: float, step: float, describe: Callable[[float], str]):
+    def __init__(self, label: str, minimum: float, maximum: float, step: float, describe: Callable[[float], str], vertical: bool = False):
         super().__init__()
         self._minimum = minimum
         self._step = step
         self._describe = describe
         self._pending: float | None = None
         self.label = _plain_label(label)
-        self.slider = QSlider(Qt.Orientation.Horizontal)
+        orientation = Qt.Orientation.Vertical if vertical else Qt.Orientation.Horizontal
+        self.slider = QSlider(orientation)
         self.slider.setRange(0, round((maximum - minimum) / step))
         self.value_text = _plain_label("—")
-        self.value_text.setMinimumWidth(70)
-        layout = QHBoxLayout(self)
+        if vertical:
+            # A band of a hardware-style EQ: value on top, slider, name below.
+            self.slider.setMinimumHeight(140)
+            layout = QVBoxLayout(self)
+            for text in (self.value_text, self.label):
+                text.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+            layout.addWidget(self.value_text)
+            layout.addWidget(self.slider, 1, Qt.AlignmentFlag.AlignHCenter)
+            layout.addWidget(self.label)
+        else:
+            self.value_text.setMinimumWidth(70)
+            layout = QHBoxLayout(self)
+            layout.addWidget(self.label, 2)
+            layout.addWidget(self.slider, 5)
+            layout.addWidget(self.value_text, 1)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(self.label, 2)
-        layout.addWidget(self.slider, 5)
-        layout.addWidget(self.value_text, 1)
         self.slider.valueChanged.connect(self._on_slider_moved)
         self.slider.sliderReleased.connect(self._on_released)
         self._update_enabled()
@@ -90,9 +104,12 @@ class ValueSlider(QWidget, _DeviceValue):
 
 
 class SwitchButton(QCheckBox, _DeviceValue):
-    """An on/off control. Emits 1.0 (on) or 0.0 (off)."""
+    """An on/off control drawn as a toggle switch. Emits 1.0 (on) or 0.0 (off)."""
 
     value_chosen = Signal(float)
+    TRACK_WIDTH = 36
+    TRACK_HEIGHT = 20
+    GAP = 8
 
     def __init__(self, label: str):
         super().__init__(label)
@@ -103,6 +120,36 @@ class SwitchButton(QCheckBox, _DeviceValue):
     def set_value(self, value: float) -> None:
         self.setChecked(value >= 0.5)
         self._mark_known()
+
+    def sizeHint(self) -> QSize:
+        text_width = self.fontMetrics().horizontalAdvance(self.text())
+        height = max(self.TRACK_HEIGHT, self.fontMetrics().height()) + 4
+        return QSize(self.TRACK_WIDTH + self.GAP + text_width + 2, height)
+
+    def hitButton(self, pos) -> bool:
+        return self.rect().contains(pos)  # the whole widget, not just Qt's checkbox square
+
+    def paintEvent(self, event) -> None:
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        enabled, on = self.isEnabled(), self.isChecked()
+        top = (self.height() - self.TRACK_HEIGHT) / 2
+        if not enabled:
+            track = theme.BORDER
+        elif on:
+            track = theme.ACCENT
+        else:
+            track = theme.DISABLED
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(track))
+        painter.drawRoundedRect(QRectF(0, top, self.TRACK_WIDTH, self.TRACK_HEIGHT), 10, 10)
+        knob = self.TRACK_HEIGHT - 4
+        knob_left = self.TRACK_WIDTH - knob - 2 if on else 2
+        painter.setBrush(QColor("#ffffff" if enabled else theme.MUTED))
+        painter.drawEllipse(QRectF(knob_left, top + 2, knob, knob))
+        painter.setPen(QColor(theme.TEXT if enabled else theme.DISABLED))
+        text_area = QRectF(self.TRACK_WIDTH + self.GAP, 0, self.width() - self.TRACK_WIDTH - self.GAP, self.height())
+        painter.drawText(text_area, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, self.text())
 
     def _on_clicked(self, checked: bool) -> None:
         self.value_chosen.emit(1.0 if checked else 0.0)
