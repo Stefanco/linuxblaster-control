@@ -24,3 +24,14 @@ exit 0; the first window came to the front (user: "window was coming up").
 Quit from the tray: process ended, log empty (no warnings), lock and socket in $XDG_RUNTIME_DIR removed.
 Not tried live: --apply-last (last profile is the HD 600 AutoEq one, not for speakers),
 Allow access (rule already installed; covered by tests with fakes).
+
+== Plan 8 live check (Arch package) ==
+Built: packaging/arch/make-source.sh + makepkg -f -> check() ran 668 tests, all passed; package 533 KB,
+depends python pyside6 python-pyalsa hicolor-icon-theme; contains /usr/bin/linuxblaster-control, .desktop,
+hicolor scalable icon, /usr/lib/udev/rules.d/70-linuxblaster-control.rules, licence, bundled AutoEq DB;
+nothing from reference/ or tests/.
+Installed with pacman -U (via pkexec): hooks reloaded udev, updated icon and desktop caches.
+Started from the KDE menu (user: "done"). "Start at log-in" ticked -> ~/.config/autostart/linuxblaster-control.desktop
+with Exec=/usr/bin/linuxblaster-control --tray --apply-last; desktop-file-validate: valid. User keeps it on.
+Last profile test.json re-saved by the user (Flat EQ, SBX on) so --apply-last is speaker-safe.
+Not tried: log-out/log-in autostart run.
