@@ -1,0 +1,9 @@
+== surround (switch 96:00, level 96:01; reference hint)
+level 96:01 set to 1 for the test
+EFFECT ON
+effect off
+EFFECT ON
+effect off
+EFFECT ON
+effect off
+restored

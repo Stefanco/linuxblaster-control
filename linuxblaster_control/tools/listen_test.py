@@ -15,7 +15,7 @@ import math
 import sys
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from linuxblaster_control.protocol import commands
 from linuxblaster_control.protocol.params import Param
@@ -105,6 +105,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("name", nargs="?", help="effect to test")
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--hold", type=float, default=4.0, help="seconds per on/off step")
+    parser.add_argument("--level", type=float, help="effect level for the test (default 1.0, range 0..1)")
     args = parser.parse_args(argv)
 
     if args.list:
@@ -113,6 +114,11 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.name not in EFFECTS:
         parser.error("give an effect name, see --list")
+    if args.level is not None and not 0.0 <= args.level <= 1.0:
+        parser.error("--level must be between 0 and 1")
+    effect = EFFECTS[args.name]
+    if args.level is not None:
+        effect = replace(effect, level_value=args.level)
 
     from linuxblaster_control.device.session import Session
 
@@ -122,7 +128,7 @@ def main(argv: list[str] | None = None) -> int:
         if session.read_status_mask() & SCOUT_BIT:
             # Scout can't be switched back on by software (no known command).
             sys.exit("Scout Mode is on. Switch it off with a short press of the Scout button first.")
-        run(session, EFFECTS[args.name], args.rounds, args.hold, print)
+        run(session, effect, args.rounds, args.hold, print)
     return 0
 
 

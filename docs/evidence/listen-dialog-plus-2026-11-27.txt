@@ -1,0 +1,9 @@
+== dialog_plus (switch 96:02, level 96:03; reference hint)
+level 96:03 set to 1 for the test
+EFFECT ON
+effect off
+EFFECT ON
+effect off
+EFFECT ON
+effect off
+restored

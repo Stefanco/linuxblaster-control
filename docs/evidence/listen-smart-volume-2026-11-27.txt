@@ -1,0 +1,18 @@
+== smart_volume (switch 96:04, level 96:05; reference hint; Scout preset uses it)
+level 96:05 set to 1 for the test
+EFFECT ON
+effect off
+EFFECT ON
+effect off
+EFFECT ON
+effect off
+restored
+== smart_volume (switch 96:04, level 96:05; reference hint; Scout preset uses it)
+level 96:05 set to 1 for the test
+EFFECT ON
+effect off
+EFFECT ON
+effect off
+EFFECT ON
+effect off
+restored
