@@ -75,6 +75,23 @@ Device context: this G6 was never configured with the official software, so the 
 Meanings (what the mask bits are, whether 96:07 is Crystalizer) are still
 capture-derived; they become verified once compared with the device's visible state or a write test.
 
+## Parameter dump 2026-11-27 (speakers, unconfigured device)
+
+`tools/dump_params.py` read all 51 parameters the official software reads at startup
+(`11` reads only). Full output: `docs/evidence/params-speakers-2026-11-27.txt`.
+
+- **All 51 addresses answered**, no errors, no unsolicited notifications. Readability is
+  **verified** for every one of them. Their meanings keep the status given further down.
+- Device state at the time: output `02` (Speakers), DAC filter `01`, status mask `06`.
+
+Comparison with the values in `sbc_startup-01` (#314–#891, first value seen per address):
+
+| Result | Addresses | Explanation |
+|---|---|---|
+| same (39) | all others, incl. 95:0b/0c/0d = 400/1400/2000, 96:01 = 0.12, 96:08 = 0.5, 96:17 = 80, 96:19 = 0.5, 97:02 = 2 | device defaults that both devices share |
+| different (7) | 95:14, 95:15, 95:17, 95:18, 95:19, 95:1a, 95:1b: ours 0, capture -3, -4, 2, 3, -3, 4, 5 | the capture values come right after the official software **wrote** these at startup (#490–#554, a mic-EQ-like preset `-3 -4 0 2 3 -3 4 5`; 95:16 = 0 in both). Our device was never written |
+| different (5) | 96:03 (0 vs 0.5), 96:04 (0 vs 1), 96:05 (0 vs 0.5), 96:07 (1 vs 0), 96:09 (0 vs 1) | user settings on the capture author's device (SBX effects / EQ on there; on ours 96:07 = 1 and EQ off) |
+
 ## Frame layout
 
 The same layout is used in both directions:
