@@ -1,4 +1,7 @@
-from linuxblaster_control.eq.presets import BUILT_IN, preset_changes, save_user_preset
+import pytest
+from PySide6.QtWidgets import QApplication
+
+from linuxblaster_control.eq.presets import BUILT_IN, load_user_presets, preset_changes, save_user_preset
 from linuxblaster_control.protocol.features import FEATURES
 from linuxblaster_control.ui.effect_card import EffectCard
 from linuxblaster_control.ui.eq_panel import CUSTOM, EqPanel
@@ -14,9 +17,9 @@ def device_values(**changes):
     return values
 
 
-def make(qtbot, tmp_path, ask_name=lambda: None):
+def make(qtbot, tmp_path, ask_name=lambda: None, confirm=lambda text: True):
     controller = FakeController()
-    panel = EqPanel(controller, presets_dir=tmp_path, ask_name=ask_name)
+    panel = EqPanel(controller, presets_dir=tmp_path, ask_name=ask_name, confirm=confirm)
     qtbot.addWidget(panel)
     return panel, controller
 
@@ -50,6 +53,63 @@ def test_save_current_as_a_preset(qtbot, tmp_path):
     panel.show_values(device_values(eq=1.0, eq_preamp=-2.0, eq_31hz=2.0))
     panel.save_button.click()
     assert "Quiet Metal" in [panel.presets.itemText(index) for index in range(panel.presets.count())]
+
+
+def test_save_waits_for_the_device_values(qtbot, tmp_path):
+    panel, _ = make(qtbot, tmp_path, ask_name=lambda: "Early")
+    panel.set_available(True)
+    assert not panel.save_button.isEnabled()
+    messages = []
+    panel.message.connect(messages.append)
+    panel._save_current()  # even if called directly
+    assert load_user_presets(tmp_path) == ([], []) and "not known" in messages[0]
+    panel.show_values(device_values())
+    assert panel.save_button.isEnabled()
+
+
+def test_the_mouse_wheel_does_not_apply_a_preset(qtbot, tmp_path):
+    from PySide6.QtCore import QPoint, QPointF, Qt
+    from PySide6.QtGui import QWheelEvent
+
+    panel, controller = make(qtbot, tmp_path)
+    panel.show()
+    event = QWheelEvent(QPointF(5, 5), QPointF(5, 5), QPoint(), QPoint(0, -120), Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.NoScrollPhase, False)
+    QApplication.sendEvent(panel.presets, event)
+    assert controller.calls == []
+
+
+def test_overwriting_a_preset_asks_first(qtbot, tmp_path):
+    save_user_preset("Mine", -1.0, (0.0,) * 10, tmp_path)
+    asked = []
+    answer = [False]
+    panel, _ = make(qtbot, tmp_path, ask_name=lambda: "mine", confirm=lambda text: asked.append(text) or answer[0])
+    panel.show_values(device_values(eq_preamp=-2.0))
+    panel.save_button.click()
+    assert len(asked) == 1 and "Mine" in asked[0]
+    assert [preset.preamp for preset in load_user_presets(tmp_path)[0]] == [-1.0]  # declined: untouched
+    answer[0] = True
+    panel.save_button.click()
+    saved = load_user_presets(tmp_path)[0]
+    assert [(preset.name, preset.preamp) for preset in saved] == [("mine", -2.0)]
+
+
+def test_saving_a_new_name_does_not_ask(qtbot, tmp_path):
+    panel, _ = make(qtbot, tmp_path, ask_name=lambda: "Fresh", confirm=lambda text: pytest.fail("asked"))
+    panel.show_values(device_values())
+    panel.save_button.click()
+    assert len(load_user_presets(tmp_path)[0]) == 1
+
+
+def test_delete_failure_is_reported(qtbot, tmp_path):
+    save_user_preset("Mine", 0.0, (0.0,) * 10, tmp_path)
+    panel, _ = make(qtbot, tmp_path)
+    messages = []
+    panel.message.connect(messages.append)
+    panel.presets.setCurrentIndex(6)
+    panel.presets.currentData().path.unlink()
+    panel.presets.currentData().path.mkdir()
+    panel.delete_button.click()
+    assert "Could not delete" in messages[0]
 
 
 def test_save_with_a_bad_name_says_why(qtbot, tmp_path):

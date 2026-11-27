@@ -13,7 +13,7 @@ import math
 import os
 import tempfile
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from linuxblaster_control.autoeq.fit import BAND_KEYS
@@ -35,6 +35,7 @@ class EqPreset:
     preamp: float
     gains: tuple[float, ...]  # dB, one per band from 31 Hz to 16 kHz
     built_in: bool = False
+    path: Path | None = field(default=None, compare=False)  # the file of a user preset
 
 
 def _built_in(name: str, preamp: float, gains: tuple) -> EqPreset:
@@ -81,20 +82,34 @@ def current_preset(values: dict, presets) -> EqPreset | None:
 
 
 def save_user_preset(name: str, preamp: float, gains, directory: Path | None = None) -> EqPreset:
-    preset = EqPreset(name.strip(), float(preamp), tuple(float(gain) for gain in gains))
-    _check(preset)
+    """Save a preset. A saved preset whose name differs only in case is replaced."""
     directory = Path(directory or presets_dir())
+    name = name.strip()
+    preamp, gains = _to_floats(preamp, gains)
+    _check(EqPreset(name, preamp, gains))
     directory.mkdir(parents=True, exist_ok=True)
-    text = json.dumps({"name": preset.name, "preamp": preset.preamp, "gains": list(preset.gains)}, indent=2)
+    path = directory / _file_name(name)
+    text = json.dumps({"name": name, "preamp": preamp, "gains": list(gains)}, indent=2)
     handle, temporary = tempfile.mkstemp(dir=directory, prefix=".preset-")
     try:
         with os.fdopen(handle, "w", encoding="utf-8") as file:
             file.write(text)
-        os.replace(temporary, directory / _file_name(preset.name))
+        os.replace(temporary, path)
     except BaseException:
         os.unlink(temporary)
         raise
-    return preset
+    older = find_user_preset(name, load_user_presets(directory)[0], except_path=path)
+    if older:
+        older.path.unlink(missing_ok=True)  # same name in other letters: one preset, the new spelling
+    return EqPreset(name, preamp, gains, path=path)
+
+
+def find_user_preset(name: str, presets, except_path: Path | None = None) -> EqPreset | None:
+    """The preset with this name, ignoring case."""
+    for preset in presets:
+        if preset.name.lower() == name.strip().lower() and preset.path != except_path:
+            return preset
+    return None
 
 
 def load_user_presets(directory: Path | None = None) -> tuple[list[EqPreset], list[str]]:
@@ -105,15 +120,22 @@ def load_user_presets(directory: Path | None = None) -> tuple[list[EqPreset], li
     presets, warnings = [], []
     for path in sorted(directory.glob("*.json")):
         try:
+            if not path.is_file():
+                raise PresetError("not a regular file")
             presets.append(_read(path))
-        except (OSError, ValueError) as error:  # PresetError and JSON errors are ValueErrors
+        except (OSError, ValueError, OverflowError) as error:  # PresetError and JSON errors are ValueErrors
             warnings.append(f"Preset file {path.name} was skipped: {error}")
     return sorted(presets, key=lambda preset: preset.name.lower()), warnings
 
 
-def delete_user_preset(name: str, directory: Path | None = None) -> None:
-    path = Path(directory or presets_dir()) / _file_name(name.strip())
-    path.unlink(missing_ok=True)
+def delete_user_preset(preset: EqPreset) -> None:
+    """Delete the file the preset was loaded from."""
+    if preset.path is None:
+        raise PresetError("This preset is not saved in a file.")
+    try:
+        preset.path.unlink(missing_ok=True)
+    except OSError as error:
+        raise PresetError(f"Could not delete the preset: {error}") from error
 
 
 def _read(path: Path) -> EqPreset:
@@ -125,14 +147,22 @@ def _read(path: Path) -> EqPreset:
     numbers = [data.get("preamp"), *data["gains"]]
     if not all(isinstance(value, (int, float)) and not isinstance(value, bool) for value in numbers):
         raise PresetError("values are not numbers")
-    preset = EqPreset(data["name"].strip(), float(data["preamp"]), tuple(float(gain) for gain in data["gains"]))
+    preamp, gains = _to_floats(data["preamp"], data["gains"])
+    preset = EqPreset(data["name"].strip(), preamp, gains, path=path)
     _check(preset)
     return preset
 
 
+def _to_floats(preamp, gains) -> tuple[float, tuple[float, ...]]:
+    try:
+        return float(preamp), tuple(float(gain) for gain in gains)
+    except OverflowError as error:  # an integer too big for a float
+        raise PresetError("a value is too large") from error
+
+
 def _check(preset: EqPreset) -> None:
     name = preset.name
-    if not name or len(name) > MAX_NAME or any(unicodedata.category(char).startswith("C") for char in name):
+    if not name or len(name) > MAX_NAME or not all(_is_visible(char) for char in name):
         raise PresetError(f"The name must be 1 to {MAX_NAME} visible characters.")
     if name.lower() in {built_in.name.lower() for built_in in BUILT_IN}:
         raise PresetError(f"{name!r} is a built-in preset name.")
@@ -141,6 +171,11 @@ def _check(preset: EqPreset) -> None:
     _check_value(PREAMP.label, preset.preamp, PREAMP)
     for key, gain in zip(BAND_KEYS, preset.gains):
         _check_value(FEATURES[key].label, gain, FEATURES[key])
+
+
+def _is_visible(char: str) -> bool:
+    """Not a control character, and no whitespace other than a plain space."""
+    return not unicodedata.category(char).startswith("C") and (char == " " or not char.isspace())
 
 
 def _check_value(label: str, value: float, feature) -> None:

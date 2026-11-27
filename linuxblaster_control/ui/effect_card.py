@@ -15,7 +15,7 @@ class EffectCard(QFrame):
         layout.setContentsMargins(14, 12, 14, 12)
         self.controls = {}
         for key in [switch_key, *setting_keys]:
-            control = feature_control(key, stacked=True)
+            control = feature_control(key, layout="stacked")
             control.value_chosen.connect(partial(controller.set_feature, key))
             self.controls[key] = control
             layout.addWidget(control)

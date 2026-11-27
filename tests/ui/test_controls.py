@@ -130,7 +130,7 @@ def test_switch_is_drawn_as_a_toggle_and_clickable_everywhere(qtbot):
 def test_vertical_slider(qtbot):
     from PySide6.QtCore import Qt
 
-    slider = ValueSlider("62", -12.0, 12.0, 0.5, decibels, vertical=True)
+    slider = ValueSlider("62", -12.0, 12.0, 0.5, decibels, layout="column")
     qtbot.addWidget(slider)
     assert slider.slider.orientation() == Qt.Orientation.Vertical
     slider.set_value(0.0)
@@ -143,7 +143,26 @@ def test_vertical_slider(qtbot):
 def test_stacked_slider_puts_the_slider_on_its_own_row(qtbot):
     from PySide6.QtWidgets import QVBoxLayout
 
-    slider = ValueSlider("Surround distance (experimental)", 10.0, 300.0, 0.5, decibels, stacked=True)
+    slider = ValueSlider("Surround distance (experimental)", 10.0, 300.0, 0.5, decibels, layout="stacked")
     qtbot.addWidget(slider)
     assert isinstance(slider.layout(), QVBoxLayout)
     assert slider.layout().itemAt(1).widget() is slider.slider  # row 1: label + value, row 2: slider
+
+
+def test_switch_paints_with_keyboard_focus(qtbot):
+    switch = SwitchButton("Bass")
+    qtbot.addWidget(switch)
+    switch.set_value(1.0)
+    switch.show()
+    switch.setFocus()
+    qtbot.waitUntil(switch.hasFocus)
+    switch.resize(switch.sizeHint())
+    assert not switch.grab().isNull()
+    assert switch.minimumSizeHint() == switch.sizeHint()
+
+
+def test_unknown_slider_layout_is_refused(qtbot):
+    import pytest
+
+    with pytest.raises(ValueError):
+        ValueSlider("x", 0.0, 1.0, 0.1, decibels, layout="diagonal")

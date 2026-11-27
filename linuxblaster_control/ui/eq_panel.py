@@ -3,7 +3,7 @@
 from functools import partial
 
 from PySide6.QtCore import Signal
-from PySide6.QtWidgets import QComboBox, QFrame, QHBoxLayout, QInputDialog, QLabel, QPushButton, QVBoxLayout
+from PySide6.QtWidgets import QComboBox, QFrame, QHBoxLayout, QInputDialog, QLabel, QMessageBox, QPushButton, QVBoxLayout
 
 from linuxblaster_control.autoeq.fit import BAND_KEYS
 from linuxblaster_control.eq.presets import (
@@ -11,6 +11,7 @@ from linuxblaster_control.eq.presets import (
     PresetError,
     current_preset,
     delete_user_preset,
+    find_user_preset,
     load_user_presets,
     preset_changes,
     save_user_preset,
@@ -22,7 +23,15 @@ from linuxblaster_control.ui.feature_controls import decibels, feature_control
 
 CUSTOM = "Custom"  # shown when the EQ matches no preset
 SMART_VOLUME_HINT = "Smart Volume is on: it evens out loudness and makes EQ changes harder to hear."
-SHORT_LABELS = {"eq_preamp": "Pre"} | {key: FEATURES[key].label.replace(" Hz", "").replace(" kHz", "k") for key in BAND_KEYS}
+
+
+def _short_label(key: str) -> str:
+    """The band's frequency without its unit, e.g. "62 Hz" -> "62", "1 kHz" -> "1k"."""
+    return FEATURES[key].label.replace(" Hz", "").replace(" kHz", "k")
+
+
+# Narrow labels for the vertical sliders.
+SHORT_LABELS = {"eq_preamp": "Pre"} | {key: _short_label(key) for key in BAND_KEYS}
 
 
 def _ask_name_with_a_dialog(parent) -> str | None:
@@ -30,16 +39,34 @@ def _ask_name_with_a_dialog(parent) -> str | None:
     return name if ok else None
 
 
+def _confirm_with_a_dialog(parent, text: str) -> bool:
+    answer = QMessageBox.question(parent, "Replace preset", text)
+    return answer == QMessageBox.StandardButton.Yes
+
+
+class _PresetBox(QComboBox):
+    """A combo box that ignores the mouse wheel.
+
+    Qt sends `activated` when the wheel changes a closed box, which would
+    write a preset to the device while the user only scrolls the page.
+    """
+
+    def wheelEvent(self, event) -> None:
+        event.ignore()  # lets the scroll area scroll instead
+
+
 class EqPanel(QFrame):
     message = Signal(str)  # something to tell the user briefly
 
-    def __init__(self, controller, presets_dir=None, ask_name=None):
+    def __init__(self, controller, presets_dir=None, ask_name=None, confirm=None):
         super().__init__()
         self.setObjectName("card")
         self._controller = controller
         self._presets_dir = presets_dir
         self._ask_name = ask_name or (lambda: _ask_name_with_a_dialog(self))
+        self._confirm = confirm or (lambda text: _confirm_with_a_dialog(self, text))
         self._values: dict = {}
+        self._available = True
         self._user_presets = []
         self.controls: dict = {}
 
@@ -49,12 +76,13 @@ class EqPanel(QFrame):
         self.switch.setText("")
         self.switch.value_chosen.connect(partial(controller.set_feature, "eq"))
         self.controls["eq"] = self.switch
-        self.presets = QComboBox()
+        self.presets = _PresetBox()
         self.presets.setPlaceholderText(CUSTOM)
         self.presets.setMinimumWidth(150)
         self.presets.activated.connect(self._apply_preset)
         self.presets.currentIndexChanged.connect(self._update_delete_button)
         self.save_button = QPushButton("Save as…")
+        self.save_button.setEnabled(False)  # until the device has told us the values
         self.save_button.clicked.connect(self._save_current)
         self.delete_button = QPushButton("Delete")
         self.delete_button.clicked.connect(self._delete_selected)
@@ -70,7 +98,7 @@ class EqPanel(QFrame):
         bands = QHBoxLayout()
         for key in ["eq_preamp", *BAND_KEYS]:
             feature = FEATURES[key]
-            slider = ValueSlider(SHORT_LABELS[key], feature.minimum, feature.maximum, feature.step, decibels, vertical=True)
+            slider = ValueSlider(SHORT_LABELS[key], feature.minimum, feature.maximum, feature.step, decibels, layout="column")
             slider.value_chosen.connect(partial(controller.set_feature, key))
             self.controls[key] = slider
             bands.addWidget(slider)
@@ -106,13 +134,18 @@ class EqPanel(QFrame):
         self._controller.apply_changes(preset_changes(self.presets.itemData(index)))
 
     def _save_current(self) -> None:
+        if "eq_preamp" not in self._values:
+            self.message.emit("The equalizer values are not known yet, so there is nothing to save.")
+            return
         name = self._ask_name()
         if not name:
             return
-        preamp = self._values.get("eq_preamp", 0.0)
+        existing = find_user_preset(name, self._user_presets)
+        if existing and not self._confirm(f"A preset named {existing.name!r} exists. Replace it?"):
+            return
         gains = [self._values.get(key, 0.0) for key in BAND_KEYS]
         try:
-            preset = save_user_preset(name, preamp, gains, self._presets_dir)
+            preset = save_user_preset(name, self._values["eq_preamp"], gains, self._presets_dir)
         except (PresetError, OSError) as error:
             self.message.emit(f"Could not save the preset: {error}")
             return
@@ -123,8 +156,15 @@ class EqPanel(QFrame):
         preset = self.presets.currentData()
         if preset is None or preset.built_in:
             return
-        delete_user_preset(preset.name, self._presets_dir)
+        try:
+            delete_user_preset(preset)
+        except PresetError as error:
+            self.message.emit(str(error))
+            return
         self.reload_presets()
+
+    def _update_save_button(self) -> None:
+        self.save_button.setEnabled(self._available and "eq_preamp" in self._values)
 
     def _update_delete_button(self, *_) -> None:
         preset = self.presets.currentData()
@@ -140,6 +180,7 @@ class EqPanel(QFrame):
         gains = [values.get(key, 0.0) for key in BAND_KEYS]
         self.curve.set_curve(values.get("eq_preamp", 0.0), gains, active=values.get("eq") == 1.0)
         self.smart_volume_hint.setVisible(values.get("smart_volume") == 1.0)
+        self._update_save_button()
         self._select_matching()
 
     def _select_matching(self) -> None:
@@ -147,10 +188,11 @@ class EqPanel(QFrame):
         self.presets.setCurrentIndex(self.presets.findText(match.name) if match else -1)
 
     def set_available(self, available: bool) -> None:
+        self._available = available
         for control in self.controls.values():
             control.set_available(available)
-        for widget in (self.presets, self.save_button):
-            widget.setEnabled(available)
+        self.presets.setEnabled(available)
+        self._update_save_button()
         if available:
             self._update_delete_button()
         else:

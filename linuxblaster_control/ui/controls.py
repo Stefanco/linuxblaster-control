@@ -10,7 +10,7 @@ Rules for all of them:
 from collections.abc import Callable
 
 from PySide6.QtCore import QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QPainter
+from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QCheckBox, QComboBox, QHBoxLayout, QLabel, QSlider, QVBoxLayout, QWidget
 
 from linuxblaster_control.ui import theme
@@ -40,23 +40,29 @@ def _plain_label(text: str) -> QLabel:
     return label
 
 
+LAYOUTS = ("row", "column", "stacked")
+
+
 class ValueSlider(QWidget, _DeviceValue):
     """A labelled slider. While the user drags, device updates wait until release."""
 
     value_chosen = Signal(float)
 
-    def __init__(self, label: str, minimum: float, maximum: float, step: float, describe: Callable[[float], str], vertical: bool = False, stacked: bool = False):
+    def __init__(self, label: str, minimum: float, maximum: float, step: float, describe: Callable[[float], str], layout: str = "row"):
+        """layout: "row" (label, slider, value), "column" (a vertical EQ band) or "stacked" (narrow cards)."""
+        if layout not in LAYOUTS:
+            raise ValueError(f"layout must be one of {LAYOUTS}, not {layout!r}")
         super().__init__()
         self._minimum = minimum
         self._step = step
         self._describe = describe
         self._pending: float | None = None
         self.label = _plain_label(label)
-        orientation = Qt.Orientation.Vertical if vertical else Qt.Orientation.Horizontal
+        orientation = Qt.Orientation.Vertical if layout == "column" else Qt.Orientation.Horizontal
         self.slider = QSlider(orientation)
         self.slider.setRange(0, round((maximum - minimum) / step))
         self.value_text = _plain_label("—")
-        if vertical:
+        if layout == "column":
             # A band of a hardware-style EQ: value on top, slider, name below.
             self.slider.setMinimumHeight(140)
             layout = QVBoxLayout(self)
@@ -65,7 +71,7 @@ class ValueSlider(QWidget, _DeviceValue):
             layout.addWidget(self.value_text)
             layout.addWidget(self.slider, 1, Qt.AlignmentFlag.AlignHCenter)
             layout.addWidget(self.label)
-        elif stacked:
+        elif layout == "stacked":
             # For narrow cards: name and value on one row, the slider below at full width.
             layout = QVBoxLayout(self)
             top = QHBoxLayout()
@@ -134,6 +140,14 @@ class SwitchButton(QCheckBox, _DeviceValue):
         height = max(self.TRACK_HEIGHT, self.fontMetrics().height()) + 4
         return QSize(self.TRACK_WIDTH + self.GAP + text_width + 2, height)
 
+    def minimumSizeHint(self) -> QSize:
+        return self.sizeHint()
+
+    def _track_colour(self) -> str:
+        if not self.isEnabled():
+            return theme.BORDER
+        return theme.ACCENT if self.isChecked() else theme.DISABLED
+
     def hitButton(self, pos) -> bool:
         return self.rect().contains(pos)  # the whole widget, not just Qt's checkbox square
 
@@ -142,15 +156,16 @@ class SwitchButton(QCheckBox, _DeviceValue):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         enabled, on = self.isEnabled(), self.isChecked()
         top = (self.height() - self.TRACK_HEIGHT) / 2
-        if not enabled:
-            track = theme.BORDER
-        elif on:
-            track = theme.ACCENT
-        else:
-            track = theme.DISABLED
+        track = QRectF(0, top, self.TRACK_WIDTH, self.TRACK_HEIGHT)
+        if self.hasFocus():
+            # Keyboard users see where they are: a 1 px accent ring around the track.
+            painter.setPen(QPen(QColor(theme.ACCENT), 1))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.drawRoundedRect(track.adjusted(0.5, 0.5, -0.5, -0.5), 10, 10)
+            track = track.adjusted(2, 2, -2, -2)
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(track))
-        painter.drawRoundedRect(QRectF(0, top, self.TRACK_WIDTH, self.TRACK_HEIGHT), 10, 10)
+        painter.setBrush(QColor(self._track_colour()))
+        painter.drawRoundedRect(track, track.height() / 2, track.height() / 2)
         knob = self.TRACK_HEIGHT - 4
         knob_left = self.TRACK_WIDTH - knob - 2 if on else 2
         painter.setBrush(QColor("#ffffff" if enabled else theme.MUTED))

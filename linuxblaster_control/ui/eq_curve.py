@@ -6,11 +6,14 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QWidget
 
+from linuxblaster_control.autoeq.fit import BAND_KEYS
 from linuxblaster_control.eq.response import log_frequencies, response_db
 from linuxblaster_control.ui import theme
 
 LOW, HIGH = 20.0, 20_000.0
 DB_RANGE = 18.0  # the view shows -18..+18 dB
+POINT_COUNT = 120  # frequencies along the curve
+FREQUENCIES = log_frequencies(POINT_COUNT, LOW, HIGH)
 GRID_DB = (-12, -6, 0, 6, 12)
 GRID_HZ = ((100, "100"), (1000, "1k"), (10_000, "10k"))
 
@@ -21,12 +24,14 @@ class EqCurve(QWidget):
         self.setObjectName("plain")
         self.setMinimumHeight(150)
         self.setToolTip("Approximate response: the G6's own filter shapes are not published.")
-        self._preamp = 0.0
-        self._gains = (0.0,) * 10
         self._active = False
+        self._db: list[float] = []
+        self.set_curve(0.0, (0.0,) * len(BAND_KEYS), active=False)
 
     def set_curve(self, preamp: float, gains, active: bool) -> None:
-        self._preamp, self._gains, self._active = preamp, tuple(gains), active
+        # The response is worked out here, once, not on every repaint.
+        self._db = [response_db(frequency, preamp, gains) for frequency in FREQUENCIES]
+        self._active = active
         self.update()
 
     # --- mapping (public for tests) ----------------------------------------------
@@ -39,10 +44,7 @@ class EqCurve(QWidget):
         return height * (DB_RANGE - clipped) / (2 * DB_RANGE)
 
     def points(self, width: float, height: float) -> list[QPointF]:
-        return [
-            QPointF(self.x_for(frequency, width), self.y_for(response_db(frequency, self._preamp, self._gains), height))
-            for frequency in log_frequencies(120)
-        ]
+        return [QPointF(self.x_for(frequency, width), self.y_for(db, height)) for frequency, db in zip(FREQUENCIES, self._db)]
 
     # --- painting --------------------------------------------------------------------
 

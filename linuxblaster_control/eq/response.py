@@ -34,7 +34,7 @@ def response_db(frequency: float, preamp: float, gains) -> float:
     return preamp + sum(band_db(frequency, centre, gain) for centre, gain in zip(BAND_FREQUENCIES, gains))
 
 
-def log_frequencies(count: int = 200, low: float = 20.0, high: float = 20_000.0) -> list[float]:
+def log_frequencies(count: int, low: float = 20.0, high: float = 20_000.0) -> list[float]:
     """`count` frequencies spread evenly on a log scale."""
     ratio = high / low
     return [low * ratio ** (index / (count - 1)) for index in range(count)]
