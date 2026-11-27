@@ -73,6 +73,8 @@ QComboBox:hover, QPushButton:hover {{ border-color: {ACCENT}; }}
 QComboBox:disabled, QPushButton:disabled {{ color: {DISABLED}; }}
 QComboBox QAbstractItemView {{ background: {SURFACE}; selection-background-color: {ACCENT_DARK}; }}
 QScrollArea {{ border: none; }}
+QCheckBox#autostart::indicator {{ width: 14px; height: 14px; border: 1px solid {MUTED}; border-radius: 4px; background: {SURFACE}; }}
+QCheckBox#autostart::indicator:checked {{ background: {ACCENT}; border-color: {ACCENT}; }}
 QScrollBar:vertical {{ background: {BACKGROUND}; width: 10px; margin: 0; }}
 QScrollBar::handle:vertical {{ background: {BORDER}; border-radius: 5px; min-height: 30px; }}
 QScrollBar::handle:vertical:hover {{ background: {ACCENT_DARK}; }}

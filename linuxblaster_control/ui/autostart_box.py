@@ -10,6 +10,7 @@ from linuxblaster_control import autostart
 class AutostartBox(QCheckBox):
     def __init__(self, show_message: Callable[[str], None]):
         super().__init__("Start at log-in")
+        self.setObjectName("autostart")  # styled in theme.py: a plain checkbox on the dark sidebar
         self.setToolTip("Starts hidden in the tray and applies the profile you loaded or saved last.")
         self._show_message = show_message
         self.setChecked(autostart.is_enabled())
