@@ -24,3 +24,6 @@ restored: Line In
 write on -> read on  ok
 write off -> read off  ok
 restored: off
+== clock_source: original DSP Clock
+write Stereo Direct -> read Stereo Direct  ok
+restored: DSP Clock

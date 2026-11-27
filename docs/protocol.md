@@ -164,6 +164,29 @@ Not tested yet: 96:06 (Smart Volume mode, hint), 96:17 (Surround Distance per th
 Timing note: one write ack took longer than 0.5 s while audio was playing
 (`listen-crystalizer-2026-11-27.txt`). The session timeout is now 2 s.
 
+## ALSA mixer (2026-11-27)
+
+The G6's USB-audio mixer (not HID), read and written with `python-pyalsa` through
+`linuxblaster_control/mixer/`. Evidence: `docs/evidence/mixer-2026-11-27.txt`.
+
+| Element | Playback (monitoring) | Capture (recording) |
+|---|---|---|
+| Speaker | volume -64..0 dB, switch | — |
+| Line In / External Mic / S/PDIF In | volume -64..+9 dB, switch | volume -48..+9 dB, switch |
+| What U Hear | — | volume -48..+9 dB, switch |
+
+Choice controls (read through `alsahcontrol`; `alsamixer` has no item names):
+
+| Control | Items | Start value | Write check |
+|---|---|---|---|
+| `PCM Capture Source` | Line In, External Mic, S/PDIF In, What U Hear | Line In (spec claim 10 **confirmed**) | Line In → External Mic → back: ok |
+| `Speaker Clock Source` | DSP Clock, Stereo Direct | DSP Clock | → Stereo Direct for 5 s → back: ok |
+
+- **`Stereo Direct` is Direct Mode** (**verified**): while it was set, the Scout LED blinked, which the
+  manual describes as Direct Mode. So Direct Mode needs no HID `39` command (open question 15).
+- Mic monitoring switch (External Mic playback): on → off → restored: ok.
+- Not used: `PCM` and `Input Gain Control` (no dB, meaning unclear).
+
 ## Claims from the spec (§4.6)
 
 | # | Claim | Result | Evidence |
@@ -336,6 +359,7 @@ Switches use 0.0 = off and 1.0 = on.
     and `39 01 01` at startup (`sbc_startup-01`). The reference's docs (hint only, unverified) call
     `39` "Direct Mode" (bypass of all processing) with `39 01 01` as a "commit", one byte away from
     `39 01 02`. It is not needed for control or for cold-boot handling (the reference's cold-boot
-    helper uses only the `06` ping + USB reset). **Revisit if** audio processing seems stuck/bypassed,
+    helper uses only the `06` ping + USB reset). **Update 2026-11-27:** Direct Mode is reachable through ALSA
+    (`Speaker Clock Source` = `Stereo Direct`, Scout LED blinks), so `39` is not needed for it. **Revisit if** audio processing seems stuck/bypassed,
     effects have no audible result, the device misbehaves after a cold boot that ping + reset don't
     fix, or the app works only after the official software initialised the device.

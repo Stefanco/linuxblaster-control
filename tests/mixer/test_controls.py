@@ -12,8 +12,10 @@ def test_table():
     assert MIXER_CONTROLS["capture_source"].kind is MixerKind.CHOICE
 
 
-def test_clock_source_meaning_is_unconfirmed():
-    assert MIXER_CONTROLS["clock_source"].status is Status.EXPERIMENTAL
+def test_clock_source_is_direct_mode():
+    # "Stereo Direct" made the Scout LED blink (Direct Mode), docs/protocol.md
+    assert MIXER_CONTROLS["clock_source"].status is Status.VERIFIED
+    assert MIXER_CONTROLS["clock_source"].label == "Direct Mode"
 
 
 def test_every_volume_has_a_switch():

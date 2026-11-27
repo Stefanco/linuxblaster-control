@@ -39,8 +39,9 @@ _ALL = [
     *_pair("record_spdif", "Record S/PDIF In", "S/PDIF In", capture=True),
     *_pair("record_what_u_hear", "Record What U Hear", "What U Hear", capture=True),
     MixerControl("capture_source", "Recording source", "PCM Capture Source", True, MixerKind.CHOICE),
-    # "Stereo Direct" probably means Direct Mode (bypass of all effects); unconfirmed.
-    MixerControl("clock_source", "Clock source", "Speaker Clock Source", False, MixerKind.CHOICE, Status.EXPERIMENTAL),
+    # "Stereo Direct" is Direct Mode (bypass of all effects): setting it makes the
+    # Scout LED blink, as the manual describes Direct Mode (user saw it, 2026-11-27).
+    MixerControl("clock_source", "Direct Mode", "Speaker Clock Source", False, MixerKind.CHOICE),
 ]
 
 MIXER_CONTROLS: dict[str, MixerControl] = {control.key: control for control in _ALL}
