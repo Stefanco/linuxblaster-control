@@ -146,3 +146,11 @@ def test_sidebar_has_title_navigation_and_status(qtbot):
     assert window.title.text() == "Linuxblaster"
     assert window.nav.objectName() == "nav"
     assert window.status_text.parent() is window.sidebar
+
+
+def test_panes_never_scroll_sideways(qtbot):
+    from PySide6.QtCore import Qt
+
+    window = make(qtbot)
+    for index in range(window.stack.count()):
+        assert window.stack.widget(index).horizontalScrollBarPolicy() == Qt.ScrollBarPolicy.ScrollBarAlwaysOff

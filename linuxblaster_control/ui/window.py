@@ -68,6 +68,8 @@ class MainWindow(QMainWindow):
         for pane in self.panes:
             scroll = QScrollArea()
             scroll.setWidgetResizable(True)
+            # Cards shrink to the window width; only vertical scrolling.
+            scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             scroll.setWidget(pane)
             self.stack.addWidget(scroll)
         self.nav.currentRowChanged.connect(self.stack.setCurrentIndex)

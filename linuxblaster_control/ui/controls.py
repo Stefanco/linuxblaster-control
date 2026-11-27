@@ -45,7 +45,7 @@ class ValueSlider(QWidget, _DeviceValue):
 
     value_chosen = Signal(float)
 
-    def __init__(self, label: str, minimum: float, maximum: float, step: float, describe: Callable[[float], str], vertical: bool = False):
+    def __init__(self, label: str, minimum: float, maximum: float, step: float, describe: Callable[[float], str], vertical: bool = False, stacked: bool = False):
         super().__init__()
         self._minimum = minimum
         self._step = step
@@ -65,6 +65,14 @@ class ValueSlider(QWidget, _DeviceValue):
             layout.addWidget(self.value_text)
             layout.addWidget(self.slider, 1, Qt.AlignmentFlag.AlignHCenter)
             layout.addWidget(self.label)
+        elif stacked:
+            # For narrow cards: name and value on one row, the slider below at full width.
+            layout = QVBoxLayout(self)
+            top = QHBoxLayout()
+            top.addWidget(self.label, 1)
+            top.addWidget(self.value_text)
+            layout.addLayout(top)
+            layout.addWidget(self.slider)
         else:
             self.value_text.setMinimumWidth(70)
             layout = QHBoxLayout(self)

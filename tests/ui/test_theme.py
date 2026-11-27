@@ -20,3 +20,9 @@ def test_roles_are_styled():
     sheet = theme.style_sheet()
     for selector in ('QFrame#card', 'QLabel[role="heading"]', 'QLabel[role="note"]', "QListWidget#nav"):
         assert selector in sheet
+
+
+def test_no_focus_frame_in_navigation_and_dark_scrollbars():
+    sheet = theme.style_sheet()
+    assert "outline: 0" in sheet
+    assert "QScrollBar" in sheet

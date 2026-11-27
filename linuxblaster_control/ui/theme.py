@@ -57,7 +57,7 @@ QLabel[role="heading"] {{ font-size: 12pt; font-weight: 600; background: transpa
 QLabel[role="title"] {{ font-size: 15pt; font-weight: 700; color: {ACCENT}; }}
 QLabel[role="note"] {{ color: {MUTED}; font-style: italic; background: transparent; }}
 QLabel[role="muted"] {{ color: {MUTED}; background: transparent; }}
-QListWidget#nav {{ background: {SURFACE}; border: none; border-radius: 10px; padding: 6px; }}
+QListWidget#nav {{ background: {SURFACE}; border: none; border-radius: 10px; padding: 6px; outline: 0; }}
 QListWidget#nav::item {{ padding: 9px 12px; border-radius: 8px; }}
 QListWidget#nav::item:selected {{ background: {ACCENT_DARK}; color: #ffffff; }}
 QSlider {{ background: transparent; }}
@@ -73,6 +73,11 @@ QComboBox:hover, QPushButton:hover {{ border-color: {ACCENT}; }}
 QComboBox:disabled, QPushButton:disabled {{ color: {DISABLED}; }}
 QComboBox QAbstractItemView {{ background: {SURFACE}; selection-background-color: {ACCENT_DARK}; }}
 QScrollArea {{ border: none; }}
+QScrollBar:vertical {{ background: {BACKGROUND}; width: 10px; margin: 0; }}
+QScrollBar::handle:vertical {{ background: {BORDER}; border-radius: 5px; min-height: 30px; }}
+QScrollBar::handle:vertical:hover {{ background: {ACCENT_DARK}; }}
+QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; width: 0; }}
+QScrollBar::add-page, QScrollBar::sub-page {{ background: none; }}
 QStatusBar {{ color: {MUTED}; }}
 QToolTip {{ background: {CARD}; color: {TEXT}; border: 1px solid {BORDER}; }}
 """

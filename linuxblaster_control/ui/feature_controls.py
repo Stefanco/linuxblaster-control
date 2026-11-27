@@ -20,18 +20,18 @@ def plain(value: float) -> str:
     return f"{value:g}"
 
 
-def feature_control(key: str):
+def feature_control(key: str, stacked: bool = False):
     feature = FEATURES[key]
     experimental = feature.status is Status.EXPERIMENTAL
     label = feature.label + (" (experimental)" if experimental else "")
     if feature.kind is Kind.SWITCH:
         control = SwitchButton(label)
     elif feature.kind is Kind.LEVEL:
-        control = ValueSlider(label, 0.0, 1.0, LEVEL_STEP, percent)
+        control = ValueSlider(label, 0.0, 1.0, LEVEL_STEP, percent, stacked=stacked)
     elif feature.kind is Kind.DECIBEL:
-        control = ValueSlider(label, feature.minimum, feature.maximum, feature.step, decibels)
+        control = ValueSlider(label, feature.minimum, feature.maximum, feature.step, decibels, stacked=stacked)
     else:
-        control = ValueSlider(label, feature.minimum, feature.maximum, feature.step, plain)
+        control = ValueSlider(label, feature.minimum, feature.maximum, feature.step, plain, stacked=stacked)
     if experimental:
         control.setToolTip(EXPERIMENTAL_TIP)
     return control

@@ -15,7 +15,8 @@ class EffectCard(QFrame):
         layout.setContentsMargins(14, 12, 14, 12)
         self.controls = {}
         for key in [switch_key, *setting_keys]:
-            control = feature_control(key)
+            control = feature_control(key, stacked=True)
             control.value_chosen.connect(partial(controller.set_feature, key))
             self.controls[key] = control
             layout.addWidget(control)
+        layout.addStretch(1)  # keep the controls at the top when the row is taller

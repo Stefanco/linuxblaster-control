@@ -80,3 +80,11 @@ def test_effect_card(qtbot):
     card.controls["bass"].set_value(0.0)
     card.controls["bass"].click()
     assert controller.calls == [("set_feature", "bass", 1.0)]
+
+
+def test_effect_card_uses_stacked_sliders(qtbot):
+    from PySide6.QtWidgets import QVBoxLayout
+
+    card = EffectCard("surround", ["surround_level", "surround_distance"], FakeController())
+    qtbot.addWidget(card)
+    assert isinstance(card.controls["surround_distance"].layout(), QVBoxLayout)
