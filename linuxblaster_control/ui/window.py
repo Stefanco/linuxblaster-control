@@ -30,6 +30,7 @@ from linuxblaster_control.protocol.commands import OUTPUT_SPEAKERS
 from linuxblaster_control.protocol.features import FEATURES, OUTPUT
 from linuxblaster_control.mixer.controls import MIXER_CONTROLS
 from linuxblaster_control.profiles.paths import profiles_dir
+from linuxblaster_control.ui.autostart_box import AutostartBox
 from linuxblaster_control.ui.autoeq_dialog import AutoEqDialog
 from linuxblaster_control.ui.background import run_in_background
 from linuxblaster_control.ui.availability import EFFECTS_UNAVAILABLE, effect_availability
@@ -132,6 +133,8 @@ class MainWindow(QMainWindow):
         self.load_profile_button.clicked.connect(self._load_profile)
         side.addWidget(self.save_profile_button)
         side.addWidget(self.load_profile_button)
+        self.autostart_box = AutostartBox(self.show_message)
+        side.addWidget(self.autostart_box)
         side.addWidget(self.status_text)
         self.status_text.setParent(self.sidebar)
 
