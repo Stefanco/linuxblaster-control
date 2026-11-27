@@ -5,7 +5,7 @@ Until the G6 is connected, a page says what's wrong and what to do.
 
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, Qt, QTimer
+from PySide6.QtCore import QEvent, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QApplication,
     QFileDialog,
@@ -75,6 +75,8 @@ class MainWindow(QMainWindow):
     # Class-level defaults: Qt calls changeEvent while the window is still being constructed.
     hide_on_close = False  # set by the tray: closing then only hides the window
     minimize_to_tray = False  # --minimize-to-tray (X11; Wayland may not report minimising)
+
+    availability_changed = Signal(object)  # an Availability; the tray follows it
 
     def __init__(self, controller, open_autoeq=None, pick_save_path=None, pick_open_path=None,
                  rule_installed=None, install_rule=None, run=None):
@@ -159,6 +161,7 @@ class MainWindow(QMainWindow):
 
         self._state = None
         self._availability = effect_availability(None, False)
+        self._connected = False
         self._direct_mode = False
         self.resize(1100, 760)
         self.connection_page.setText(STARTING_TEXT)
@@ -170,6 +173,8 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event) -> None:
         # At log-out Qt closes all windows; refusing would cancel the log-out.
+        # isSavingSession() is only true with X11 session management. On Plasma
+        # Wayland, log-out ends the app with SIGTERM, so it isn't blocked either.
         if self.hide_on_close and not QApplication.instance().isSavingSession():
             event.ignore()
             self.hide()
@@ -240,6 +245,8 @@ class MainWindow(QMainWindow):
     # --- slots for the bridges ---------------------------------------------------
 
     def show_connection(self, connection: Connection) -> None:
+        self._connected = connection is Connection.CONNECTED
+        self._update_availability()
         if connection is Connection.CONNECTED:
             self.pages.setCurrentIndex(1)
         else:
@@ -305,9 +312,11 @@ class MainWindow(QMainWindow):
     # --- helpers ---------------------------------------------------------------------
 
     def _update_availability(self) -> None:
-        status = self._state.status if self._state is not None else None
+        # Without a connection the last state is stale: treat the status as unknown.
+        status = self._state.status if self._state is not None and self._connected else None
         self._availability = effect_availability(status, self._direct_mode)
         self.sbx_pane.show_availability(self._availability)
+        self.availability_changed.emit(self._availability)
 
     def _update_status_text(self) -> None:
         state = self._state

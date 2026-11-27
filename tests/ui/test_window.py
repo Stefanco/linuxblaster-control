@@ -69,6 +69,7 @@ def test_scout_disables_the_effects(qtbot):
 
 def test_direct_mode_disables_the_effects(qtbot):
     window = make(qtbot)
+    window.show_connection(Connection.CONNECTED)
     window.show_device_state(frozenset(FEATURES) | {"status"}, state())
     window.show_mixer_values(frozenset({"clock_source"}), {"clock_source": 1})
     assert not window.sbx_pane.device_controls["bass"].isEnabled()
@@ -96,6 +97,7 @@ def test_navigation(qtbot):
 
 def test_scout_keeps_the_sbx_switch_enabled(qtbot):
     window = make(qtbot)
+    window.show_connection(Connection.CONNECTED)
     window.show_device_state(frozenset(FEATURES) | {"status"}, state(scout=True))
     assert window.sbx_pane.sbx.isEnabled()
     assert "Switch SBX on" in window.sbx_pane.note.text()
@@ -133,6 +135,7 @@ def test_mixer_missing_says_so_on_the_mixer_panes(qtbot):
 
 def test_losing_the_mixer_resets_direct_mode(qtbot):
     window = make(qtbot)
+    window.show_connection(Connection.CONNECTED)
     window.show_device_state(frozenset(FEATURES) | {"status"}, state())
     window.show_mixer_values(frozenset({"clock_source"}), {"clock_source": 1})
     assert not window.sbx_pane.device_controls["bass"].isEnabled()
@@ -160,6 +163,7 @@ def test_autoeq_dialog_opens_with_the_output(qtbot):
     opened = []
     window = MainWindow(FakeController(), open_autoeq=lambda output_is_speakers: opened.append(output_is_speakers))
     qtbot.addWidget(window)
+    window.show_connection(Connection.CONNECTED)
     window.show_device_state(frozenset(FEATURES) | {"status", "output"}, state())
     window.sbx_pane.eq_panel.autoeq_button.click()
     assert opened == [True]  # the sample state's output is Speakers
@@ -266,3 +270,22 @@ def test_rule_installed_but_no_permission_explains(qtbot):
     window.show_connection(Connection.NO_PERMISSION)
     assert window.allow_access_button.isHidden()
     assert "plug it back in" in window.connection_page.text()
+
+
+def test_availability_changed_is_emitted_and_false_without_the_g6(qtbot):
+    window = make(qtbot)
+    seen = []
+    window.availability_changed.connect(seen.append)
+    window.show_connection(Connection.NOT_FOUND)
+    assert (seen[-1].effects, seen[-1].sbx) == (False, False)
+
+
+def test_availability_follows_the_state_once_connected(qtbot):
+    window = make(qtbot)
+    seen = []
+    window.availability_changed.connect(seen.append)
+    window.show_connection(Connection.CONNECTED)
+    window.show_device_state(frozenset({"status"}), state())
+    assert (seen[-1].effects, seen[-1].sbx) == (True, True)
+    window.show_connection(Connection.NOT_FOUND)  # a stale state must not count
+    assert (seen[-1].effects, seen[-1].sbx) == (False, False)

@@ -54,10 +54,14 @@ def main(argv: list[str] | None = None) -> int:
     app.setWindowIcon(icon)
     window, device, mixer = build()
     instance.show_requested.connect(lambda: _bring_to_front(window))
+    tray = Tray(window, window.controller, icon) if options.tray else None
+    show_messages = _message_shower(window, tray)
+    if tray is not None:
+        window.availability_changed.connect(tray.show_availability)
     if options.notes:
-        window.show_messages(list(options.notes))
+        show_messages(list(options.notes))
     if options.apply_profile is not None:
-        startup = StartupProfile(options.apply_profile, window.controller, window.show_messages)
+        startup = StartupProfile(options.apply_profile, window.controller, show_messages)
         device.state_changed.connect(startup.on_device_state)
         mixer.values_changed.connect(startup.on_mixer_values)
     app.aboutToQuit.connect(device.stop)
@@ -65,13 +69,23 @@ def main(argv: list[str] | None = None) -> int:
     app.aboutToQuit.connect(instance.release)
     device.start()
     mixer.start()
-    if options.tray:
-        tray = Tray(window, window.controller, icon)
+    if tray is not None:
         device.state_changed.connect(tray.show_state)
         start_tray_when_ready(tray, window, options.start_hidden, options.minimize_to_tray)
     else:
         window.show()
     return app.exec()
+
+
+def _message_shower(window, tray):
+    """Show messages in the window; with a tray and a hidden window, also as a balloon."""
+
+    def show_messages(messages: list[str]) -> None:
+        window.show_messages(messages)
+        if tray is not None and not window.isVisible():
+            tray.notify(messages)
+
+    return show_messages
 
 
 def _bring_to_front(window) -> None:

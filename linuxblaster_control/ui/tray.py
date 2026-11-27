@@ -26,9 +26,10 @@ class Tray(QObject):
         self.show_action.triggered.connect(self.toggle_window)
         self.sbx_action = self.menu.addAction("SBX")
         self.sbx_action.setCheckable(True)
-        self.sbx_action.setEnabled(False)  # until the device has told us
+        self.sbx_action.setEnabled(False)  # until the window says it can be used
         self.sbx_action.triggered.connect(lambda checked: controller.set_sbx(checked))
         self.presets_menu = self.menu.addMenu("EQ preset")
+        self.presets_menu.setEnabled(False)
         self.menu.addSeparator()
         self.menu.addAction("Quit").triggered.connect(QApplication.quit)
         self.menu.aboutToShow.connect(self._refresh)
@@ -47,9 +48,16 @@ class Tray(QObject):
             self._window.raise_()
             self._window.activateWindow()
 
+    def show_availability(self, availability) -> None:
+        self.sbx_action.setEnabled(availability.sbx)
+        self.presets_menu.setEnabled(availability.effects)
+
+    def notify(self, messages: list[str]) -> None:
+        """A balloon message, for start-up news while the window is hidden."""
+        self.icon.showMessage("Linuxblaster Control", "\n".join(messages))
+
     def show_state(self, keys, state) -> None:
         if "status" in keys and state.status is not None:
-            self.sbx_action.setEnabled(True)
             self.sbx_action.setChecked(state.status.sbx)  # setChecked doesn't emit triggered
 
     def _on_activated(self, reason) -> None:
@@ -88,7 +96,7 @@ def start_tray_when_ready(
     """
     if not start_hidden:
         window.show()
-    waited = {"ms": 0}
+    waited_ms = 0
 
     def attempt() -> bool:
         if is_available():
@@ -104,10 +112,11 @@ def start_tray_when_ready(
     timer.setInterval(interval_ms)
 
     def poll() -> None:
-        waited["ms"] += interval_ms
+        nonlocal waited_ms
+        waited_ms += interval_ms
         if attempt():
             timer.stop()
-        elif waited["ms"] >= timeout_ms:
+        elif waited_ms >= timeout_ms:
             timer.stop()
             if not window.isVisible():
                 window.show()

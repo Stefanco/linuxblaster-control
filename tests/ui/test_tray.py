@@ -3,6 +3,7 @@ from PySide6.QtWidgets import QSystemTrayIcon, QWidget
 from linuxblaster_control.device.state import DeviceState
 from linuxblaster_control.eq.presets import BUILT_IN, preset_changes
 from linuxblaster_control.protocol.rules import GlobalStatus
+from linuxblaster_control.ui.availability import Availability
 from linuxblaster_control.ui.icon import app_icon
 from linuxblaster_control.ui.tray import Tray, start_tray_when_ready
 
@@ -44,11 +45,34 @@ def test_left_click_toggles_the_window(qtbot):
 
 def test_sbx_follows_the_device_and_switches_it(qtbot):
     tray, _, controller = make(qtbot)
-    assert not tray.sbx_action.isEnabled()
+    tray.show_availability(Availability(True, True, ""))
     tray.show_state(frozenset({"status"}), DeviceState(status=GlobalStatus(sbx=True, scout=False, noise_reduction=False)))
-    assert tray.sbx_action.isEnabled() and tray.sbx_action.isChecked()
+    assert tray.sbx_action.isChecked()
     tray.sbx_action.trigger()  # unchecks
     assert controller.calls == [("set_sbx", False)]
+
+
+def test_sbx_and_presets_are_disabled_until_available(qtbot):
+    tray, _, _ = make(qtbot)
+    assert not tray.sbx_action.isEnabled() and not tray.presets_menu.isEnabled()
+    tray.show_availability(Availability(True, True, ""))
+    assert tray.sbx_action.isEnabled() and tray.presets_menu.isEnabled()
+    tray.show_availability(Availability(False, False, ""))
+    assert not tray.sbx_action.isEnabled() and not tray.presets_menu.isEnabled()
+
+
+def test_scout_allows_sbx_but_not_presets(qtbot):
+    tray, _, _ = make(qtbot)
+    tray.show_availability(Availability(False, True, "scout"))
+    assert tray.sbx_action.isEnabled() and not tray.presets_menu.isEnabled()
+
+
+def test_notify_shows_the_messages_in_one_balloon(qtbot):
+    tray, _, _ = make(qtbot)
+    shown = []
+    tray.icon.showMessage = lambda title, text: shown.append((title, text))
+    tray.notify(["one", "two"])
+    assert shown == [("Linuxblaster Control", "one\ntwo")]
 
 
 def test_preset_from_the_tray(qtbot):
