@@ -1,0 +1,108 @@
+# Linuxblaster Control
+
+A Linux desktop app for the **Creative Sound BlasterX G6** USB DAC/amp:
+SBX effects, the 10-band EQ with presets, AutoEq headphone corrections,
+the DAC filter, outputs and the G6's mixer — without Windows.
+
+Written in Python and Qt (PySide6). Every device command it sends was
+checked on a real G6 first; see [docs/protocol.md](docs/protocol.md).
+
+## Features
+
+- **SBX effects:** Surround (with distance), Crystalizer, Bass, Smart Volume
+  (experimental), Dialog+, and the SBX master switch.
+- **EQ:** 10 bands with preamp; built-in presets (Flat, Rock, Alternative,
+  Punk, Metal, Loudness) and your own saved presets.
+- **AutoEq:** pick your headphones from about 8800 measured models (bundled,
+  can be updated from the internet) and apply the correction.
+- **Playback and recording:** output (speakers/headphones), DAC filter,
+  Direct Mode, volumes and switches of the G6's mixer.
+- **Profiles:** save and load all settings; the same files and folder as the
+  original *linuxblaster_control* app (`~/.local/share/linuxblaster/profiles/`).
+- **Tray:** show/hide, SBX on/off, EQ presets, quit. Closing the window keeps
+  the app in the tray.
+- **Start at log-in** (checkbox in the sidebar): starts hidden in the tray and
+  applies the profile you loaded or saved last.
+- Hardware buttons on the G6 (e.g. Scout Mode) show up in the app at once.
+
+Not supported: lighting, and the G6's own "Direct Mode" HID command (the app
+uses the mixer's clock source instead, which is what the hardware button does).
+
+## Install
+
+### Arch Linux
+
+```sh
+sudo pacman -S --needed base-devel python-build python-installer python-setuptools python-wheel python-pytest python-pytest-qt
+packaging/arch/make-source.sh
+cd packaging/arch && makepkg -si
+```
+
+Then unplug the G6 and plug it back in once, so the access rule applies.
+
+### From source (any distribution)
+
+Needs Python ≥ 3.11, PySide6 and python-pyalsa (from your distribution, e.g.
+`python-pyalsa` on Arch, `python3-pyalsa` on Debian/Fedora). Then:
+
+```sh
+python -m linuxblaster_control
+```
+
+Without python-pyalsa the app still works, but the mixer controls and Direct
+Mode are unavailable.
+
+## Access to the device
+
+The app talks to the G6's HID control interface (`/dev/hidraw*`). Packages
+install a udev rule (`/usr/lib/udev/rules.d/70-linuxblaster-control.rules`)
+that gives the **logged-in local user** access, nobody else.
+
+Without a package, the app shows an **Allow access** button: it installs the
+same rule to `/etc/udev/rules.d/` after asking for your password (polkit).
+The rule is a single line, see [packaging/70-linuxblaster-control.rules](packaging/70-linuxblaster-control.rules).
+
+## Command line
+
+```
+linuxblaster-control [--apply-last | --apply-profile FILE]
+                     [--tray | --minimized] [--minimize-to-tray] [--no-tray] [--debug]
+```
+
+| Option | What it does |
+|---|---|
+| `--apply-last` | Apply the profile loaded or saved last, once the G6 is connected (only what differs) |
+| `--apply-profile FILE` | The same with a given profile |
+| `--tray`, `--minimized` | Start hidden in the tray |
+| `--minimize-to-tray` | Minimising hides the window in the tray (X11 only) |
+| `--no-tray` | No tray icon; closing the window quits |
+| `--debug` | Detailed log including every device report (also `LINUXBLASTER_LOG=debug`) |
+
+Starting the app a second time brings the running window to the front.
+
+## Good to know
+
+- **Leaving Direct Mode** silences Line/Optical Out on the G6 until the output
+  is selected again. The app does that for you automatically.
+- **Scout Mode** (button on the G6) replaces your SBX/EQ settings while it is on.
+  The app shows it and locks the effect controls; switch SBX on or press the
+  button again to get your settings back.
+- **Smart Volume** evens out loudness and can hide the effect of EQ changes.
+- AutoEq corrections are made for headphones, not speakers.
+
+## Development
+
+```sh
+python -m venv --system-site-packages .venv
+.venv/bin/pip install -e ".[dev]"
+.venv/bin/pytest
+```
+
+Tests run offscreen with a fake G6; a few read-only checks run against a real
+G6 if one is connected. Design and plans: [docs/superpowers](docs/superpowers).
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). The bundled AutoEq database comes from the
+[AutoEq project](https://github.com/jaakkopasanen/AutoEq) (MIT, © Jaakko Pasanen).
+Not affiliated with Creative Technology.
