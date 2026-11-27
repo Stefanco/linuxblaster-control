@@ -5,8 +5,8 @@ import time
 import pytest
 
 from linuxblaster_control.device.connection import connect
-from linuxblaster_control.device.state import Connection
 from linuxblaster_control.device.requests import REFRESH
+from linuxblaster_control.device.state import Connection
 from linuxblaster_control.device.worker import ConnectionChanged, DeviceWorker, StateChanged, WriteFailed
 from linuxblaster_control.protocol import commands
 from linuxblaster_control.protocol.features import FEATURES
@@ -19,6 +19,11 @@ BASS_LEVEL = Param(0x96, 0x19)
 SURROUND = FEATURES["surround"].param  # the first feature a full read reads
 SBX_BIT, SCOUT_BIT = 0x01, 0x02
 TIMEOUT = 0.05  # the fake answers at once, so a short timeout only shortens silent-device tests
+
+
+def connect_to(open_device, **options):
+    """A connect function for DeviceWorker that opens `open_device`, e.g. `lambda: fake`."""
+    return lambda should_stop: connect(open_device, should_stop=should_stop, **options)
 
 
 @pytest.fixture
@@ -35,7 +40,7 @@ def events():
 
 @pytest.fixture
 def worker(fake, events):
-    worker = DeviceWorker(events.append, connect=lambda: connect(lambda: fake, timeout=TIMEOUT, retry_delay=0))
+    worker = DeviceWorker(events.append, connect=connect_to(lambda: fake, timeout=TIMEOUT, retry_delay=0))
     worker.step(timeout=0)  # connect
     events.clear()
     yield worker
@@ -93,7 +98,7 @@ def param_writes(fake, param):
 
 def test_connecting_reads_everything(fake):
     events = []
-    worker = DeviceWorker(events.append, connect=lambda: connect(lambda: fake))
+    worker = DeviceWorker(events.append, connect=connect_to(lambda: fake))
     worker.step(timeout=0)
     assert ConnectionChanged(Connection.CONNECTED) in events
     assert {"output", "status", "bass", "eq_62hz"} <= changed_keys(events)
@@ -165,7 +170,7 @@ def test_unplug_disconnects(worker, fake, events):
 
 
 def test_requests_fail_while_not_connected(events):
-    worker = DeviceWorker(events.append, connect=lambda: Connection.NOT_FOUND)
+    worker = DeviceWorker(events.append, connect=lambda should_stop: Connection.NOT_FOUND)
     worker.set_feature("bass", 1.0)
     worker.step(timeout=0)
     assert ConnectionChanged(Connection.NOT_FOUND) in events
@@ -203,7 +208,7 @@ def test_refresh_that_fails_midway_still_reports_what_changed(worker, fake, even
 
 def test_connect_that_fails_midway_still_reports_what_changed(fake, events):
     go_silent_after(fake, 3)  # ping, output, DAC filter
-    worker = DeviceWorker(events.append, connect=lambda: connect(lambda: fake, timeout=TIMEOUT))
+    worker = DeviceWorker(events.append, connect=connect_to(lambda: fake, timeout=TIMEOUT))
     worker.step(timeout=0)
     assert ConnectionChanged(Connection.NOT_ANSWERING) in events
     assert {"output", "dac_filter"} <= changed_keys(events)
@@ -260,7 +265,7 @@ def test_stopping_skips_the_rest_of_the_batch(fake, events):
         if armed and isinstance(event, StateChanged) and "bass" in event.keys:
             worker._stopping = True  # what stop() does first, from another thread
 
-    worker = DeviceWorker(on_event, connect=lambda: connect(lambda: fake))
+    worker = DeviceWorker(on_event, connect=connect_to(lambda: fake))
     worker.step(timeout=0)
     armed = True
     worker.set_feature("bass", 1.0)
@@ -281,7 +286,7 @@ def test_unplug_mid_batch_fails_what_was_not_sent(fake, events):
             unplug_after(fake, 0)
             worker.set_feature("surround", 1.0)  # queued while the batch runs
 
-    worker = DeviceWorker(on_event, connect=lambda: connect(lambda: fake))
+    worker = DeviceWorker(on_event, connect=connect_to(lambda: fake))
     worker.step(timeout=0)
     armed = True
     for key in ("bass", "eq_62hz", "eq_preamp"):
@@ -340,7 +345,7 @@ def test_a_full_wake_pipe_does_not_block(worker):
 def test_connection_attempts_are_paced(events):
     attempts = []
 
-    def not_found():
+    def not_found(should_stop):
         attempts.append(1)
         return Connection.NOT_FOUND
 
@@ -357,7 +362,7 @@ def test_connection_attempts_are_paced(events):
 def test_retry_interval_zero_tries_every_step(events):
     attempts = []
 
-    def not_found():
+    def not_found(should_stop):
         attempts.append(1)
         return Connection.NOT_FOUND
 
@@ -377,7 +382,7 @@ def test_failed_refresh_is_not_reported_as_a_failed_write(worker, fake, events):
 
 def test_unplug_while_connecting_is_not_found(fake, events):
     unplug_after(fake, 2)  # ping, output
-    worker = DeviceWorker(events.append, connect=lambda: connect(lambda: fake))
+    worker = DeviceWorker(events.append, connect=connect_to(lambda: fake))
     worker.step(timeout=0)
     assert ConnectionChanged(Connection.NOT_FOUND) in events
     assert ConnectionChanged(Connection.NOT_ANSWERING) not in events
@@ -403,3 +408,41 @@ def test_requests_left_after_a_failed_reread_run_in_the_next_round(worker, fake,
     worker.step(timeout=5)  # must not wait: there is work queued
     assert time.monotonic() - started < 1
     assert fake.params[Param(0x96, 0x0C)] == 3.0
+
+
+# --- retry pacing and stopping during connect -----------------------------------
+
+
+def test_retry_pacing_counts_from_the_end_of_a_slow_attempt(events):
+    now = 0.0
+    attempts = []
+
+    def slow_silent_connect(should_stop):
+        nonlocal now
+        attempts.append(now)
+        now += 10.0  # a silent device: every ping times out
+        return Connection.NOT_ANSWERING
+
+    worker = DeviceWorker(events.append, connect=slow_silent_connect, retry_interval=2.0, clock=lambda: now)
+    worker.step(timeout=0)
+    worker.step(timeout=0)  # right after the slow attempt: too early to try again
+    assert attempts == [0.0]
+    now += 2.0
+    worker.step(timeout=0)
+    assert attempts == [0.0, 12.0]
+    worker.close()
+
+
+def test_connect_is_asked_to_stop_once_the_worker_stops(events):
+    answers = []
+
+    def connect_spy(should_stop):
+        answers.append(should_stop())
+        worker._stopping = True  # what stop() does first, from another thread
+        answers.append(should_stop())
+        return Connection.NOT_FOUND
+
+    worker = DeviceWorker(events.append, connect=connect_spy)
+    worker.step(timeout=0)
+    assert answers == [False, True]
+    worker.close()

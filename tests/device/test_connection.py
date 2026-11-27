@@ -51,3 +51,18 @@ def test_connect_closes_the_device_on_an_unexpected_error():
     with pytest.raises(ValueError):
         connect(lambda: fake)
     assert fake.closed
+
+
+def test_connect_stops_between_ping_attempts_when_asked():
+    opened = []
+
+    def silent_device():
+        fake = FakeG6()
+        fake.silent = True
+        opened.append(fake)
+        return fake
+
+    result = connect(silent_device, timeout=0.05, retry_delay=0, should_stop=lambda: True)
+    assert result is Connection.NOT_ANSWERING
+    assert len(opened) == 1  # no second attempt
+    assert opened[0].closed

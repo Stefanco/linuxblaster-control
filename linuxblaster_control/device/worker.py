@@ -61,13 +61,16 @@ class DeviceWorker:
     def __init__(
         self,
         on_event: Callable[[Event], None],
-        connect: Callable[[], Connected | Connection] = connect,
+        # Called as connect(should_stop=...), like connection.connect.
+        connect: Callable[..., Connected | Connection] = connect,
         retry_interval: float = RETRY_INTERVAL,
+        clock: Callable[[], float] = time.monotonic,  # tests pass a fake clock
     ):
         self._on_event = on_event
         self._connect = connect
         self._retry_interval = retry_interval
-        self._last_attempt: float | None = None  # time.monotonic() of the last connection attempt
+        self._clock = clock
+        self._last_attempt: float | None = None  # clock() when the last connection attempt ended
         self._state = DeviceState()
         self._reported_connection: Connection | None = None
         self._link: Connected | None = None
@@ -154,18 +157,20 @@ class DeviceWorker:
     def _time_to_retry(self) -> bool:
         if self._last_attempt is None:
             return True
-        return time.monotonic() - self._last_attempt >= self._retry_interval
+        return self._clock() - self._last_attempt >= self._retry_interval
 
     def _wait_while_disconnected(self, timeout: float | None) -> None:
         # Wake up for a request (to fail it at once) or when the next attempt is due.
-        until_retry = max(0.0, self._last_attempt + self._retry_interval - time.monotonic())
+        until_retry = max(0.0, self._last_attempt + self._retry_interval - self._clock())
         self._wait([self._requests.wake_fd], until_retry if timeout is None else min(timeout, until_retry))
         self._requests.drain_wake()
         self._fail_pending("not connected")
 
     def _try_connect(self) -> None:
-        self._last_attempt = time.monotonic()
-        result = self._connect()
+        result = self._connect(should_stop=self._is_stopping)
+        # Count the pause from the end of the attempt: connecting to a silent
+        # device takes several ping timeouts, longer than the retry interval.
+        self._last_attempt = self._clock()
         if isinstance(result, Connection):
             self._set_connection(result)
             return
@@ -257,6 +262,9 @@ class DeviceWorker:
             self._emit_state(changed)
 
     # --- helpers --------------------------------------------------------------
+
+    def _is_stopping(self) -> bool:
+        return self._stopping
 
     def _check_answering(self) -> None:
         """Raise NotAnswering if the device doesn't answer a ping."""

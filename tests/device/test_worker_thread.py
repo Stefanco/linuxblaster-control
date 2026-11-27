@@ -10,6 +10,11 @@ from linuxblaster_control.protocol.params import Param
 from tests.device.fake_g6 import FakeG6
 
 
+def connect_to(open_device, **options):
+    """A connect function for DeviceWorker that opens `open_device`, e.g. `lambda: fake`."""
+    return lambda should_stop: connect(open_device, should_stop=should_stop, **options)
+
+
 def test_thread_connects_applies_a_request_and_stops():
     fake = FakeG6()
     connected = threading.Event()
@@ -21,7 +26,7 @@ def test_thread_connects_applies_a_request_and_stops():
         if isinstance(event, StateChanged) and "bass" in event.keys and event.state.values["bass"] == 1.0:
             bass_changed.set()
 
-    worker = DeviceWorker(on_event, connect=lambda: connect(lambda: fake))
+    worker = DeviceWorker(on_event, connect=connect_to(lambda: fake))
     worker.start()
     try:
         assert connected.wait(timeout=5)
@@ -46,7 +51,7 @@ def test_thread_survives_an_exception_in_on_event(caplog):
         if isinstance(event, StateChanged) and "bass" in event.keys and event.state.values["bass"] == 1.0:
             bass_changed.set()
 
-    worker = DeviceWorker(on_event, connect=lambda: connect(open_fake), retry_interval=0)
+    worker = DeviceWorker(on_event, connect=connect_to(open_fake), retry_interval=0)
     worker.start()
     try:
         with caplog.at_level(logging.ERROR):
@@ -65,7 +70,7 @@ def test_stop_closes_the_device_and_is_safe_twice(caplog):
     connected = threading.Event()
     worker = DeviceWorker(
         lambda event: connected.set() if event == ConnectionChanged(Connection.CONNECTED) else None,
-        connect=lambda: connect(lambda: fake),
+        connect=connect_to(lambda: fake),
     )
     worker.start()
     assert connected.wait(timeout=5)
@@ -88,7 +93,7 @@ def test_stop_leaves_the_wake_pipe_open_while_the_thread_hangs(monkeypatch, capl
             hanging.set()
             release.wait(timeout=5)
 
-    worker = DeviceWorker(on_event, connect=lambda: connect(lambda: fake))
+    worker = DeviceWorker(on_event, connect=connect_to(lambda: fake))
     worker.start()
     assert hanging.wait(timeout=5)
     with caplog.at_level(logging.WARNING):
@@ -98,3 +103,25 @@ def test_stop_leaves_the_wake_pipe_open_while_the_thread_hangs(monkeypatch, capl
     release.set()
     worker.stop()
     assert worker._requests.wake_fd < 0
+
+
+def test_stop_does_not_wait_for_every_ping_attempt():
+    opened = []
+    first_opened = threading.Event()
+
+    def silent_device():
+        fake = FakeG6()
+        fake.silent = True
+        opened.append(fake)
+        first_opened.set()
+        return fake
+
+    worker = DeviceWorker(
+        lambda event: None,
+        connect=connect_to(silent_device, timeout=0.3, retry_delay=0),
+    )
+    worker.start()
+    assert first_opened.wait(timeout=5)
+    worker.stop()  # while the first ping is still waiting for an answer
+    assert len(opened) == 1  # the other two attempts were skipped
+    assert opened[0].closed

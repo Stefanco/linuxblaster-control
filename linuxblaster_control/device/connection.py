@@ -33,14 +33,20 @@ def connect(
     open_device: Callable[[], object] = open_control_device,
     timeout: float = 2.0,
     retry_delay: float = PING_RETRY_DELAY,
+    should_stop: Callable[[], bool] = lambda: False,
 ) -> Connected | Connection:
     """Open the device and check that it answers a ping.
 
     Returns Connected, or the reason it failed. A silent device is closed and
     opened again between attempts, because a re-enumeration leaves the old
-    file descriptor dead. Never resets the USB device.
+    file descriptor dead. Never resets the USB device. Gives up early (as
+    NOT_ANSWERING) when `should_stop()` turns true between attempts.
     """
     for attempt in range(PING_ATTEMPTS):
+        if attempt > 0:
+            if should_stop():
+                break  # each attempt can take a full ping timeout; don't hold up stop()
+            time.sleep(retry_delay)
         try:
             device = open_device()
         except NotFound:
@@ -55,8 +61,6 @@ def connect(
             return Connected(device, session)
         except (DeviceError, OSError):
             device.close()
-            if attempt + 1 < PING_ATTEMPTS:
-                time.sleep(retry_delay)
         except Exception:
             device.close()  # a bug must not leak the open device
             raise
