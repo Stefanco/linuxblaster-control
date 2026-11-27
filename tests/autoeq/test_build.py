@@ -1,3 +1,6 @@
+import pytest
+
+from linuxblaster_control.autoeq.fetch import INDEX_MAX_BYTES
 from linuxblaster_control.autoeq.build import build, main
 from linuxblaster_control.autoeq.database import load
 
@@ -26,6 +29,13 @@ def test_build_counts_everything(tmp_path):
     entries, stats = build(make_checkout(tmp_path))
     assert [entry.name for entry in entries] == ["Sennheiser HD 600"]
     assert stats == {"listed": 4, "built": 1, "invalid": 1, "missing": 1, "unsafe": 1}
+
+
+def test_oversized_index_is_refused(tmp_path):
+    results = make_checkout(tmp_path)
+    (results / "INDEX.md").write_text("x" * (INDEX_MAX_BYTES + 1))
+    with pytest.raises(ValueError, match="larger"):
+        build(results)
 
 
 def test_main_writes_the_database(tmp_path, capsys):

@@ -4,10 +4,14 @@ Links come from a downloaded file, so they are untrusted: nothing built from
 them may leave the AutoEq results folder.
 """
 
+import unicodedata
 from pathlib import Path
 from urllib.parse import quote, unquote
 
 BASE_URL = "https://raw.githubusercontent.com/jaakkopasanen/AutoEq/master/results/"
+
+
+ZERO_WIDTH_SPACE = "\u200b"
 
 
 class UnsafeLink(ValueError):
@@ -34,8 +38,15 @@ def check_segments(segments: tuple[str, ...]) -> None:
     for segment in segments:
         if segment in ("", ".", ".."):
             raise UnsafeLink(f"bad path segment {segment!r}")
-        if "/" in segment or "\\" in segment or any(ord(char) < 0x20 for char in segment):
+        if "/" in segment or "\\" in segment or any(_is_control(char) for char in segment):
             raise UnsafeLink(f"bad character in path segment {segment!r}")
+
+
+def _is_control(char: str) -> bool:
+    # Category C*: controls (incl. DEL and C1), format characters such as bidi overrides.
+    # Exception: one real AutoEq folder ("Bose QuietComfort 35 II Gaming Headset")
+    # ends in a zero-width space; it is invisible but harmless, and URLs encode it.
+    return unicodedata.category(char).startswith("C") and char != ZERO_WIDTH_SPACE
 
 
 def fixed_band_eq_url(segments: tuple[str, ...], base: str = BASE_URL) -> str:

@@ -17,8 +17,8 @@ FILTER_Q = 1.41
 MAX_ABS_DB = 30.0  # beyond this it is not a real EQ profile
 MAX_TEXT = 4096  # a real file is about 500 bytes
 
-_PREAMP = re.compile(r"Preamp: (-?\d+(?:\.\d+)?) dB")
-_FILTER = re.compile(r"Filter (\d+): ON PK Fc (\d+) Hz Gain (-?\d+(?:\.\d+)?) dB Q (\d+(?:\.\d+)?)")
+_PREAMP = re.compile(r"Preamp: (-?\d+(?:\.\d+)?) dB", re.ASCII)  # ASCII: \d must not accept other scripts' digits
+_FILTER = re.compile(r"Filter (\d+): ON PK Fc (\d+) Hz Gain (-?\d+(?:\.\d+)?) dB Q (\d+(?:\.\d+)?)", re.ASCII)
 
 
 class ProfileError(ValueError):

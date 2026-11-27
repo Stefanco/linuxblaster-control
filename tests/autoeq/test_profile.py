@@ -16,6 +16,12 @@ Filter 10: ON PK Fc 16000 Hz Gain -6.5 dB Q 1.41
 """
 
 
+def test_only_ascii_digits_are_accepted():
+    arabic_indic_five = "\u0665"
+    with pytest.raises(ProfileError):
+        parse_fixed_band_eq(HD600.replace("-7.5", f"-7.{arabic_indic_five}"))
+
+
 def test_parses_a_real_profile():
     assert parse_fixed_band_eq(HD600) == EqProfile(
         preamp=-7.5,

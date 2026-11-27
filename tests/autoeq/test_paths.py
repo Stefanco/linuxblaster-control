@@ -48,6 +48,16 @@ def test_check_segments_refuses_bad_segments():
         check_segments(())
 
 
+@pytest.mark.parametrize("bad", ["a\x7fb", "a\u202eb", "a\x85b", "a\x00b"])
+def test_control_and_format_characters_are_refused(bad):
+    with pytest.raises(UnsafeLink):
+        check_segments(("t", bad))
+
+
+def test_the_real_zero_width_space_folder_is_allowed():
+    check_segments(("Rtings", "HMS II.3 over-ear", "Bose QuietComfort 35 II Gaming Headset\u200b"))
+
+
 def test_url():
     assert fixed_band_eq_url(HD600) == (
         BASE_URL + "oratory1990/over-ear/Sennheiser%20HD%20600/Sennheiser%20HD%20600%20FixedBandEQ.txt"

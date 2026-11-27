@@ -1,4 +1,4 @@
-from linuxblaster_control.autoeq.search import normalize, score, search
+from linuxblaster_control.autoeq.search import normalize, prepare, score, search, search_prepared
 
 NAMES = [
     "Sennheiser HD 600",
@@ -39,3 +39,14 @@ def test_empty_query_lists_everything_sorted():
 
 def test_limit_and_duplicates():
     assert search(NAMES + NAMES, "sennheiser", limit=2) == ["Sennheiser HD 600", "Sennheiser HD 650"]
+
+
+def test_match_at_a_word_start_beats_a_match_inside_a_word():
+    # "denonahd600" contains "hd600" earlier, but only inside "AH-D600"
+    names = ["Denon AH-D600", "Sennheiser HD 600"]
+    assert search(names, "hd600") == ["Sennheiser HD 600", "Denon AH-D600"]
+
+
+def test_prepared_search_gives_the_same_answer():
+    prepared = [prepare(name) for name in NAMES]
+    assert search_prepared(prepared, "hd6") == search(NAMES, "hd6")

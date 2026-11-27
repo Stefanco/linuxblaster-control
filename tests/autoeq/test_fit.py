@@ -48,3 +48,8 @@ def test_device_changes_turn_the_eq_on_last():
     assert changes["eq_16khz"] == -8.0
     assert write_order(changes)[-1] == ("eq", 1.0)
     assert len(changes) == 12
+
+
+def test_float_noise_in_the_preamp_is_not_reported_as_rounding():
+    eq = fit_to_device(EqProfile(-5.0 + 1e-12, (0.0,) * 10))
+    assert eq.notes == ()

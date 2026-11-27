@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 from linuxblaster_control.autoeq.database import Database, Entry, save
+from linuxblaster_control.autoeq.fetch import INDEX_MAX_BYTES
 from linuxblaster_control.autoeq.index import parse_index
 from linuxblaster_control.autoeq.paths import UnsafeLink, fixed_band_eq_file, link_to_path
 from linuxblaster_control.autoeq.profile import MAX_TEXT, ProfileError, parse_fixed_band_eq
@@ -20,7 +21,10 @@ from linuxblaster_control.autoeq.profile import MAX_TEXT, ProfileError, parse_fi
 def build(results_dir: Path) -> tuple[list[Entry], dict[str, int]]:
     stats = {"listed": 0, "built": 0, "invalid": 0, "missing": 0, "unsafe": 0}
     entries = []
-    index_text = (results_dir / "INDEX.md").read_text(encoding="utf-8")
+    index_file = results_dir / "INDEX.md"
+    if index_file.stat().st_size > INDEX_MAX_BYTES:
+        raise ValueError(f"{index_file} is larger than {INDEX_MAX_BYTES} bytes")
+    index_text = index_file.read_text(encoding="utf-8")
     for item in parse_index(index_text):
         stats["listed"] += 1
         try:

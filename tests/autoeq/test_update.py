@@ -57,6 +57,24 @@ def test_invalid_download_is_not_cached(tmp_path):
     assert cache.get(url) is None
 
 
+def test_damaged_cache_file_is_downloaded_again(tmp_path):
+    cache = Cache(tmp_path)
+    url = fixed_band_eq_url(NEW.path)
+    cache.put(url, "damaged")
+    fetch = FakeFetch({url: HD600_TEXT})
+    assert profile_for(NEW, cache, fetch).preamp == -7.5
+    assert cache.get(url) == HD600_TEXT
+
+
+def test_damaged_cache_is_kept_when_the_new_download_is_invalid(tmp_path):
+    cache = Cache(tmp_path)
+    url = fixed_band_eq_url(NEW.path)
+    cache.put(url, "damaged")
+    with pytest.raises(ProfileError):
+        profile_for(NEW, cache, FakeFetch({url: "also bad"}))
+    assert cache.get(url) == "damaged"
+
+
 def test_bundled_profile_needs_no_download(tmp_path):
     from linuxblaster_control.autoeq.profile import parse_fixed_band_eq
 

@@ -4,6 +4,10 @@
 - Picking a headphone that isn't bundled: download its profile once, then
   use the cached copy.
 Blocking: the UI runs these in a background thread.
+
+Errors: callers catch (FetchError, ValueError, OSError). FetchError is for
+downloads; ProfileError, UnsafeLink, DatabaseError and UnicodeDecodeError are
+ValueErrors; unreadable cache files raise OSError.
 """
 
 from linuxblaster_control.autoeq.cache import Cache
@@ -11,7 +15,7 @@ from linuxblaster_control.autoeq.database import Database, Entry
 from linuxblaster_control.autoeq.fetch import INDEX_MAX_BYTES, PROFILE_MAX_BYTES, fetch_text
 from linuxblaster_control.autoeq.index import parse_index
 from linuxblaster_control.autoeq.paths import BASE_URL, fixed_band_eq_url
-from linuxblaster_control.autoeq.profile import EqProfile, parse_fixed_band_eq
+from linuxblaster_control.autoeq.profile import EqProfile, ProfileError, parse_fixed_band_eq
 
 INDEX_URL = BASE_URL + "INDEX.md"
 
@@ -38,7 +42,10 @@ def profile_for(entry: Entry, cache: Cache, fetch=fetch_text) -> EqProfile:
     url = fixed_band_eq_url(entry.path)
     cached = cache.get(url)
     if cached is not None:
-        return parse_fixed_band_eq(cached)
+        try:
+            return parse_fixed_band_eq(cached)
+        except ProfileError:
+            pass  # a damaged cache file: download it again
     text = fetch(url, PROFILE_MAX_BYTES)
     profile = parse_fixed_band_eq(text)  # raises before anything invalid is cached
     cache.put(url, text)

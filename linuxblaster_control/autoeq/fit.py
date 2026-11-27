@@ -38,13 +38,13 @@ def fit_to_device(profile: EqProfile) -> DeviceEq:
         preamp = PREAMP.maximum
 
     rounded_preamp = _round_to_step(preamp, PREAMP.step)
-    was_rounded = rounded_preamp != preamp
+    was_rounded = _was_rounded(rounded_preamp, preamp)
     gains = []
     for key, gain in zip(BAND_KEYS, profile.gains):
         band = FEATURES[key]
         wanted = gain + shift
         rounded = _round_to_step(wanted, band.step)
-        was_rounded = was_rounded or not math.isclose(rounded, wanted, abs_tol=1e-9)
+        was_rounded = was_rounded or _was_rounded(rounded, wanted)
         fitted = band.clamp(rounded)
         if fitted != rounded:
             notes.append(f"{band.label}: {rounded:g} dB is outside ±{band.maximum:g} dB, set to {fitted:g} dB.")
@@ -52,6 +52,10 @@ def fit_to_device(profile: EqProfile) -> DeviceEq:
     if was_rounded:
         notes.append("Values were rounded to the G6's 0.5 dB steps.")
     return DeviceEq(rounded_preamp, tuple(gains), tuple(notes))
+
+
+def _was_rounded(rounded: float, wanted: float) -> bool:
+    return not math.isclose(rounded, wanted, abs_tol=1e-9)  # float noise doesn't count
 
 
 def _round_to_step(value: float, step: float) -> float:

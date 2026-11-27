@@ -48,6 +48,8 @@ def test_entries_without_a_profile_are_not_saved(tmp_path):
         {"name": "x", "tester": "t", "rig": None, "path": ["t", "x"], "preamp": 0, "gains": [0] * 9},
         {"name": "x", "tester": "t", "rig": None, "path": ["t", "x"], "preamp": "loud", "gains": [0] * 10},
         {"name": "x", "tester": "t", "rig": None, "path": ["t", "x"], "preamp": 0, "gains": [99] + [0] * 9},
+        {"name": "x", "tester": "t", "rig": None, "path": "t/x", "preamp": 0, "gains": [0] * 10},
+        {"name": "x", "tester": "t", "rig": None, "path": ["t", "x"], "preamp": 0, "gains": "0123456789"},
         {"name": 5, "tester": "t", "rig": None, "path": ["t", "x"], "preamp": 0, "gains": [0] * 10},
     ],
 )
@@ -79,6 +81,21 @@ def test_with_profile_replaces_the_entry():
     loaded = database.with_profile(unloaded, PROFILE)
     assert loaded.profile == PROFILE
     assert database.variants("New") == [loaded]
+
+
+def test_with_profile_twice_with_the_same_old_entry():
+    unloaded = Entry("New", "t", None, ("t", "x", "New"), None)
+    database = Database([unloaded])
+    first = database.with_profile(unloaded, PROFILE)
+    second = database.with_profile(unloaded, EqProfile(0.0, (1.0,) * 10))  # double click
+    assert second == first
+    assert database.entries == [first]
+
+
+def test_search_finds_names_added_by_an_index():
+    database = Database([HD600_ORATORY])
+    database.add_index([IndexEntry("Brand New", "t", "R", "./t/r/Brand%20New")])
+    assert database.search("brandnew") == ["Brand New"]
 
 
 def test_load_bundled_works_without_a_bundled_file():

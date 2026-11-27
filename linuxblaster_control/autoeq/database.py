@@ -17,7 +17,7 @@ from pathlib import Path
 from linuxblaster_control.autoeq.index import IndexEntry
 from linuxblaster_control.autoeq.paths import UnsafeLink, check_segments, link_to_path
 from linuxblaster_control.autoeq.profile import BAND_FREQUENCIES, MAX_ABS_DB, EqProfile
-from linuxblaster_control.autoeq.search import search
+from linuxblaster_control.autoeq.search import prepare, search_prepared
 
 BUNDLED_FILE = "autoeq_db.json.gz"
 
@@ -43,6 +43,9 @@ class Database:
     def __init__(self, entries: list[Entry], source: str = ""):
         self.entries = list(entries)
         self.source = source
+        self._position = {entry.path: number for number, entry in enumerate(self.entries)}
+        # Names are normalized once here, not on every keystroke.
+        self._prepared = {entry.name: prepare(entry.name) for entry in self.entries}
 
     def names(self) -> list[str]:
         return sorted({entry.name for entry in self.entries})
@@ -51,29 +54,36 @@ class Database:
         return [entry for entry in self.entries if entry.name == name]
 
     def search(self, query: str, limit: int = 50) -> list[str]:
-        return search((entry.name for entry in self.entries), query, limit)
+        return search_prepared(self._prepared.values(), query, limit)
 
     def add_index(self, index_entries: list[IndexEntry]) -> int:
         """Add entries we don't know yet (without a profile). Returns how many."""
-        known = {entry.path for entry in self.entries}
         added = 0
         for item in index_entries:
             try:
                 path = link_to_path(item.link)
             except UnsafeLink:
                 continue  # never follow a link that could leave the results folder
-            if path in known:
+            if path in self._position:
                 continue
+            self._position[path] = len(self.entries)
             self.entries.append(Entry(item.name, item.tester, item.rig, path, None))
-            known.add(path)
+            self._prepared.setdefault(item.name, prepare(item.name))
             added += 1
         return added
 
     def with_profile(self, entry: Entry, profile: EqProfile) -> Entry:
-        """Store a downloaded profile for `entry`; returns the updated entry."""
-        updated = replace(entry, profile=profile)
-        self.entries[self.entries.index(entry)] = updated
-        return updated
+        """Store a downloaded profile for `entry`; returns the updated entry.
+
+        `entry` may be an old copy (a double click): entries are found by path,
+        and a profile that is already stored is kept.
+        """
+        number = self._position[entry.path]
+        stored = self.entries[number]
+        if stored.profile is not None:
+            return stored
+        self.entries[number] = replace(stored, profile=profile)
+        return self.entries[number]
 
 
 def save(database: Database, path: Path) -> None:
@@ -117,6 +127,8 @@ def _entry(item: dict) -> Entry:
     rig = item["rig"]
     if rig is not None and not isinstance(rig, str):
         raise DatabaseError("rig is not text")
+    if not isinstance(item["path"], list) or not isinstance(item["gains"], list):
+        raise DatabaseError("path and gains must be lists")
     path = tuple(item["path"])
     if not all(isinstance(segment, str) for segment in path):
         raise DatabaseError("path is not text")
