@@ -30,7 +30,10 @@ class DeviceError(Exception):
 
 
 class Session:
-    def __init__(self, device, timeout: float = 0.5):
+    def __init__(self, device, timeout: float = 2.0):
+        # 0.5 s was too short: a write ack once took longer while audio was playing
+        # (docs/evidence/listen-crystalizer-2026-11-27.txt).
+        # Answers usually come within a few ms, so a long limit costs nothing.
         self.device = device
         self.timeout = timeout
         self.notifications: list[Frame] = []

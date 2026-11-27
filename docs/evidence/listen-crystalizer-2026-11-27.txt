@@ -1,0 +1,28 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/user/Workspace/fun/linuxblaster_control/linuxblaster_control/tools/listen_test.py", line 130, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/user/Workspace/fun/linuxblaster_control/linuxblaster_control/tools/listen_test.py", line 125, in main
+    run(session, EFFECTS[args.name], args.rounds, args.hold, print)
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Workspace/fun/linuxblaster_control/linuxblaster_control/tools/listen_test.py", line 66, in run
+    session.write_param(effect.toggle, 0.0)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Workspace/fun/linuxblaster_control/linuxblaster_control/device/session.py", line 102, in write_param
+    self.write(write_request(param, value))
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Workspace/fun/linuxblaster_control/linuxblaster_control/device/session.py", line 87, in write
+    frame = self.request(request, lambda f: _is_ack_for(f, command))
+  File "/home/user/Workspace/fun/linuxblaster_control/linuxblaster_control/device/session.py", line 82, in request
+    raise DeviceError(f"no answer to {request.hex(' ')} within {self.timeout} s")
+linuxblaster_control.device.session.DeviceError: no answer to 5a 12 07 01 96 07 00 00 00 00 within 0.5 s
+== crystalizer (switch 96:07, level 96:08; switch verified; level hint)
+level 96:08 set to 1 for the test
+EFFECT ON
+effect off
+EFFECT ON
+effect off
+EFFECT ON
+restored
