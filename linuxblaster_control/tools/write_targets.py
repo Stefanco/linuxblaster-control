@@ -18,6 +18,8 @@ class WriteTarget:
     write: Callable[[object, float], None]
     test_values: tuple[float, ...]
     evidence: str
+    param: Param | None = None  # set for plain parameter targets
+    manual_check: str = ""  # what the user must confirm by hand, if anything
 
 
 def param_target(name: str, param: Param, test_values: tuple[float, ...], evidence: str) -> WriteTarget:
@@ -27,7 +29,15 @@ def param_target(name: str, param: Param, test_values: tuple[float, ...], eviden
         write=lambda session, value: session.write_param(param, value),
         test_values=test_values,
         evidence=f"{param}; {evidence}",
+        param=param,
     )
+
+
+def _code(value: float) -> int:
+    """A test value as a device code. Codes are whole numbers."""
+    if value != int(value):
+        raise ValueError(f"expected a whole number, got {value}")
+    return int(value)
 
 
 def _read_sbx_master(session) -> float:
@@ -44,7 +54,7 @@ def _read_filter(session) -> float:
 
 
 def _write_filter(session, value: float) -> None:
-    session.write(commands.filter_write_request(int(value)))
+    session.write(commands.filter_write_request(_code(value)))
 
 
 def _read_output(session) -> float:
@@ -52,7 +62,7 @@ def _read_output(session) -> float:
 
 
 def _write_output(session, value: float) -> None:
-    session.write(commands.output_write_request(int(value)))
+    session.write(commands.output_write_request(_code(value)))
 
 
 _ALL = [
@@ -64,7 +74,17 @@ _ALL = [
     param_target("param_96_17", Param(0x96, 0x17), (40.0, 10.0, 300.0), "range 10..300 step 0.5 from 15 table"),
     param_target("noise_reduction", Param(0x95, 0x04), (0.0, 1.0), "set_noise_reduction_on/off-01 #6"),
     param_target("noise_reduction_level", Param(0x95, 0x05), (0.19, 0.5, 1.0), "set_mic_noise_reduction_level-01..03 #6"),
-    WriteTarget("sbx_master", _read_sbx_master, _write_sbx_master, (1.0, 0.0), "26 07; set_sbx_on/off #6"),
+    WriteTarget(
+        "sbx_master",
+        _read_sbx_master,
+        _write_sbx_master,
+        (1.0, 0.0),
+        "26 07; set_sbx_on/off #6",
+        manual_check=(
+            "status-mask bit 0 as SBX state is experimental; "
+            "check the raw mask lines and confirm SBX state by ear/notifications"
+        ),
+    ),
     WriteTarget("dac_filter", _read_filter, _write_filter, (2.0, 4.0, 5.0, 1.0), "6c 00; set_filter_* #6"),
     WriteTarget(
         "output",
@@ -75,4 +95,15 @@ _ALL = [
     ),
 ]
 
-TARGETS: dict[str, WriteTarget] = {target.name: target for target in _ALL}
+
+def _by_name(targets: list[WriteTarget]) -> dict[str, WriteTarget]:
+    """Index targets by name. A repeated name is a mistake in the list above."""
+    by_name = {}
+    for target in targets:
+        if target.name in by_name:
+            raise ValueError(f"duplicate write target name: {target.name}")
+        by_name[target.name] = target
+    return by_name
+
+
+TARGETS: dict[str, WriteTarget] = _by_name(_ALL)

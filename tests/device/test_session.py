@@ -1,6 +1,6 @@
 import pytest
 
-from linuxblaster_control.device.session import DeviceError, Session
+from linuxblaster_control.device.session import MAX_DRAIN_FRAMES, DeviceError, Session
 from linuxblaster_control.protocol import commands
 from linuxblaster_control.protocol.frames import Frame
 from linuxblaster_control.protocol.params import Param, read_request, write_request
@@ -92,3 +92,84 @@ def test_traffic_log_records_both_directions():
         (">", read_request(CRYSTALIZER)),
         ("<", h("5a 11 08 01 00 96 07 00 00 80 3f").ljust(64, b"\x00")),
     ]
+
+
+ANSWER = h("5a 11 08 01 00 96 07 00 00 80 3f")
+
+
+def test_malformed_report_before_the_answer_is_skipped():
+    bad = h("5b 11 08 01 00 96 07 00 00 00 00").ljust(64, b"\x00")  # bad magic
+    device = ScriptedDevice({read_request(CRYSTALIZER): [bad, ANSWER]})
+    session = Session(device)
+    assert session.read_param(CRYSTALIZER) == 1.0
+    assert session.unparsed == [bad]
+    assert ("<", bad) in session.traffic
+
+
+def test_malformed_report_while_draining_is_skipped():
+    bad = h("5b 00 00").ljust(64, b"\x00")
+    device = ScriptedDevice({read_request(CRYSTALIZER): [ANSWER]}, pending=[bad])
+    session = Session(device)
+    assert session.read_param(CRYSTALIZER) == 1.0
+    assert session.unparsed == [bad]
+    assert ("<", bad) in session.traffic
+
+
+def test_param_report_with_broken_entries_is_not_an_answer():
+    broken = h("5a 11 02 05 00")  # says 5 entries, has none
+    device = ScriptedDevice({read_request(CRYSTALIZER): [broken, ANSWER]})
+    assert Session(device).read_param(CRYSTALIZER) == 1.0
+
+
+class AlwaysFrameDevice:
+    """A device that never stops sending."""
+
+    def __init__(self):
+        self.reads = 0
+
+    def write_report(self, payload):
+        pass
+
+    def read_report(self, timeout):
+        self.reads += 1
+        return h("5a 11 08 01 00 95 04 00 00 00 00").ljust(64, b"\x00")
+
+
+def test_drain_stops_even_if_the_device_keeps_sending():
+    device = AlwaysFrameDevice()
+    session = Session(device)
+    session.drain()
+    assert device.reads == MAX_DRAIN_FRAMES
+    assert len(session.notifications) == MAX_DRAIN_FRAMES
+
+
+def test_take_notifications_returns_and_clears():
+    notification = h("5a 11 08 01 00 95 04 00 00 00 00")
+    device = ScriptedDevice({read_request(CRYSTALIZER): [notification, ANSWER]})
+    session = Session(device)
+    session.read_param(CRYSTALIZER)
+    assert session.take_notifications() == [Frame(0x11, h("01 00 95 04 00 00 00 00"))]
+    assert session.notifications == []
+    assert session.take_notifications() == []
+
+
+def test_notification_before_a_write_ack_is_kept():
+    request = write_request(CRYSTALIZER, 1.0)
+    notification = h("5a 11 08 01 00 95 04 00 00 00 00")
+    device = ScriptedDevice({request: [notification, h("5a 02 0a 12 00")]})
+    session = Session(device)
+    session.write_param(CRYSTALIZER, 1.0)
+    assert len(session.notifications) == 1
+
+
+def test_ack_for_a_different_command_is_not_the_answer():
+    request = write_request(CRYSTALIZER, 1.0)
+    device = ScriptedDevice({request: [h("5a 02 0a 2c 00")]})  # ack for command 2c
+    with pytest.raises(DeviceError, match="no answer"):
+        Session(device, timeout=0.05).write_param(CRYSTALIZER, 1.0)
+
+
+def test_timeout_fires_while_unrelated_frames_keep_arriving():
+    session = Session(AlwaysFrameDevice(), timeout=0.05)
+    with pytest.raises(DeviceError, match="no answer"):
+        session.read_param(CRYSTALIZER)

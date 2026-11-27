@@ -3,7 +3,8 @@
 Usage (from anywhere):
     python -m linuxblaster_control.tools.dump_params
 
-Only `11` reads are sent, and only for the addresses in STARTUP_PARAMS.
+Sends `11` reads for the addresses in STARTUP_PARAMS, plus the read-only
+`2c 01` (output), `6c 01` (DAC filter) and `26 08` (status mask) queries.
 """
 
 import sys

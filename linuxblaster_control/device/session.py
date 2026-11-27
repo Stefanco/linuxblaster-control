@@ -3,14 +3,15 @@
 The device sends change notifications whenever a value changes, and they
 can arrive before the answer to a request. Every frame that isn't the
 answer is kept in `notifications`, in arrival order. `traffic` keeps
-every report sent (">") and received ("<") for evidence logs.
+every report sent (">") and received ("<") for evidence logs. Reports
+that are not valid frames are kept in `unparsed` and otherwise ignored.
 """
 
 import time
 from collections.abc import Callable
 
 from linuxblaster_control.protocol import commands
-from linuxblaster_control.protocol.frames import Frame, parse_ack, parse_frame
+from linuxblaster_control.protocol.frames import Frame, FrameError, parse_ack, parse_frame
 from linuxblaster_control.protocol.params import (
     READ_PARAM,
     Param,
@@ -20,6 +21,8 @@ from linuxblaster_control.protocol.params import (
 )
 
 DRAIN_QUIET_TIME = 0.02
+# A device that keeps sending must not hang drain() forever.
+MAX_DRAIN_FRAMES = 64
 
 
 class DeviceError(Exception):
@@ -32,6 +35,7 @@ class Session:
         self.timeout = timeout
         self.notifications: list[Frame] = []
         self.traffic: list[tuple[str, bytes]] = []
+        self.unparsed: list[bytes] = []
 
     # --- generic -------------------------------------------------------
 
@@ -39,10 +43,24 @@ class Session:
         """Move frames that are already waiting into `notifications`.
 
         Without this, an old notification for the same parameter could be
-        taken as the answer to the next read.
+        taken as the answer to the next read. A notification that arrives
+        after the quiet window can still be taken as the answer to a read of
+        the same parameter; it carries the current value, so that is fine.
+        Stops after MAX_DRAIN_FRAMES frames.
         """
-        while (report := self.device.read_report(timeout=DRAIN_QUIET_TIME)) is not None:
-            self._received(report)
+        for _ in range(MAX_DRAIN_FRAMES):
+            report = self.device.read_report(timeout=DRAIN_QUIET_TIME)
+            if report is None:
+                return
+            frame = self._read_frame(report)
+            if frame is not None:
+                self.notifications.append(frame)
+
+    def take_notifications(self) -> list[Frame]:
+        """Return the notifications received so far and forget them."""
+        taken = self.notifications
+        self.notifications = []
+        return taken
 
     def request(self, request: bytes, is_answer: Callable[[Frame], bool]) -> Frame:
         """Send `request` and return the first frame for which `is_answer` is true."""
@@ -55,11 +73,12 @@ class Session:
             report = self.device.read_report(timeout=remaining)
             if report is None:
                 break
-            frame = parse_frame(report)
+            frame = self._read_frame(report)
+            if frame is None:
+                continue
             if is_answer(frame):
-                self.traffic.append(("<", report))
                 return frame
-            self._received(report)
+            self.notifications.append(frame)
         raise DeviceError(f"no answer to {request.hex(' ')} within {self.timeout} s")
 
     def write(self, request: bytes) -> None:
@@ -96,9 +115,14 @@ class Session:
 
     # --- internals -----------------------------------------------------
 
-    def _received(self, report: bytes) -> None:
+    def _read_frame(self, report: bytes) -> Frame | None:
+        """Log a received report and parse it. A malformed report gives None."""
         self.traffic.append(("<", report))
-        self.notifications.append(parse_frame(report))
+        try:
+            return parse_frame(report)
+        except FrameError:
+            self.unparsed.append(report)
+            return None
 
 
 def _is_ack_for(frame: Frame, command: int) -> bool:
@@ -107,7 +131,12 @@ def _is_ack_for(frame: Frame, command: int) -> bool:
 
 
 def _reports_param(frame: Frame, param: Param) -> bool:
-    return frame.command == READ_PARAM and param in parse_values(frame)
+    if frame.command != READ_PARAM:
+        return False
+    try:
+        return param in parse_values(frame)
+    except FrameError:
+        return False
 
 
 def _has_sub(command: int, sub: int) -> Callable[[Frame], bool]:
