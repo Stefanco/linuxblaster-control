@@ -1,0 +1,136 @@
+== snapshot: working state (after replug), 2026-11-27T12:51:56+01:00, uptime 42305.68s
+== usb
+speed: 480
+bConfigurationValue: 1
+power/control: on
+power/runtime_status: active
+== /proc/asound/G6/stream0
+Creative Technology Ltd Sound BlasterX G6 at usb-0000:10:00.0-1.1, high speed : USB Audio
+
+Playback:
+  Status: Running
+== amixer -c G6 contents
+numid=3,iface=MIXER,name='PCM Volume'
+  ; type=INTEGER,access=rw------,values=1,min=0,max=0,step=0
+  : values=0
+numid=4,iface=MIXER,name='PCM Volume',index=1
+  ; type=INTEGER,access=rw------,values=1,min=0,max=0,step=0
+  : values=0
+numid=29,iface=MIXER,name='PCM Capture Source'
+  ; type=ENUMERATED,access=rw------,values=1,items=4
+  ; Item #0 'Line In'
+  ; Item #1 'External Mic'
+  ; Item #2 'S/PDIF In'
+  ; Item #3 'What U Hear'
+  : values=0
+numid=20,iface=MIXER,name='Line In Capture Switch'
+  ; type=BOOLEAN,access=rw------,values=1
+  : values=on
+numid=21,iface=MIXER,name='Line In Capture Volume'
+  ; type=INTEGER,access=rw---R--,values=2,min=0,max=57,step=0
+  : values=48,48
+  | dBminmax-min=-48.00dB,max=9.00dB
+numid=5,iface=MIXER,name='Line In Playback Switch'
+  ; type=BOOLEAN,access=rw------,values=1
+  : values=on
+numid=6,iface=MIXER,name='Line In Playback Volume'
+  ; type=INTEGER,access=rw---R--,values=2,min=0,max=146,step=0
+  : values=128,128
+  | dBminmax-min=-64.00dB,max=9.00dB
+numid=7,iface=MIXER,name='Line In Volume'
+  ; type=INTEGER,access=rw------,values=1,min=0,max=0,step=0
+  : values=0
+numid=8,iface=MIXER,name='Line In Volume',index=1
+  ; type=INTEGER,access=rw------,values=1,min=0,max=0,step=0
+  : values=0
+numid=22,iface=MIXER,name='External Mic Capture Switch'
+  ; type=BOOLEAN,access=rw------,values=1
+  : values=on
+numid=23,iface=MIXER,name='External Mic Capture Volume'
+  ; type=INTEGER,access=rw---R--,values=2,min=0,max=57,step=0
+  : values=48,48
+  | dBminmax-min=-48.00dB,max=9.00dB
+numid=9,iface=MIXER,name='External Mic Playback Switch'
+  ; type=BOOLEAN,access=rw------,values=1
+  : values=off
+numid=10,iface=MIXER,name='External Mic Playback Volume'
+  ; type=INTEGER,access=rw---R--,values=2,min=0,max=146,step=0
+  : values=122,122
+  | dBminmax-min=-64.00dB,max=9.00dB
+numid=11,iface=MIXER,name='External Mic Volume'
+  ; type=INTEGER,access=rw------,values=1,min=0,max=0,step=0
+  : values=0
+numid=12,iface=MIXER,name='External Mic Volume',index=1
+  ; type=INTEGER,access=rw------,values=1,min=0,max=0,step=0
+  : values=0
+numid=24,iface=MIXER,name='Input Gain Control'
+  ; type=INTEGER,access=rw------,values=1,min=0,max=3,step=0
+  : values=0
+numid=25,iface=MIXER,name='S/PDIF In Capture Switch'
+  ; type=BOOLEAN,access=rw------,values=1
+  : values=on
+numid=26,iface=MIXER,name='S/PDIF In Capture Volume'
+  ; type=INTEGER,access=rw---R--,values=2,min=0,max=57,step=0
+  : values=48,48
+  | dBminmax-min=-48.00dB,max=9.00dB
+numid=13,iface=MIXER,name='S/PDIF In Playback Switch'
+  ; type=BOOLEAN,access=rw------,values=1
+  : values=on
+numid=14,iface=MIXER,name='S/PDIF In Playback Volume'
+  ; type=INTEGER,access=rw---R--,values=2,min=0,max=146,step=0
+  : values=128,128
+  | dBminmax-min=-64.00dB,max=9.00dB
+numid=15,iface=MIXER,name='S/PDIF In Volume'
+  ; type=INTEGER,access=rw------,values=1,min=0,max=0,step=0
+  : values=0
+numid=16,iface=MIXER,name='S/PDIF In Volume',index=1
+  ; type=INTEGER,access=rw------,values=1,min=0,max=0,step=0
+  : values=0
+numid=19,iface=MIXER,name='Speaker Clock Source'
+  ; type=ENUMERATED,access=rw------,values=1,items=2
+  ; Item #0 'DSP Clock'
+  ; Item #1 'Stereo Direct'
+  : values=0
+numid=17,iface=MIXER,name='Speaker Playback Switch'
+  ; type=BOOLEAN,access=rw------,values=1
+  : values=on
+numid=18,iface=MIXER,name='Speaker Playback Volume'
+  ; type=INTEGER,access=rw---R--,values=2,min=0,max=128,step=0
+  : values=54,54
+  | dBminmax-min=-64.00dB,max=0.00dB
+numid=27,iface=MIXER,name='What U Hear Capture Switch'
+  ; type=BOOLEAN,access=rw------,values=1
+  : values=on
+numid=28,iface=MIXER,name='What U Hear Capture Volume'
+  ; type=INTEGER,access=rw---R--,values=2,min=0,max=57,step=0
+  : values=48,48
+  | dBminmax-min=-48.00dB,max=9.00dB
+numid=2,iface=PCM,name='Capture Channel Map'
+  ; type=INTEGER,access=r--v-R--,values=2,min=0,max=36,step=0
+  : values=0,0
+  | container
+    | chmap-fixed=FL,FR
+numid=1,iface=PCM,name='Playback Channel Map'
+  ; type=INTEGER,access=r--v-R--,values=2,min=0,max=36,step=0
+  : values=3,4
+  | container
+    | chmap-fixed=FL,FR
+== wpctl status (audio)
+== pactl sinks
+1	alsa_output.pci-0000_0f_00.6.iec958-stereo	module-alsa-card.c	s16le 2ch 48000Hz	SUSPENDED
+17	alsa_output.usb-Creative_Technology_Ltd_Sound_BlasterX_G6_AAAAAAAAAAX-00.analog-stereo	module-alsa-card.c	s32le 2ch 48000Hz	IDLE
+19	alsa_output.pci-0000_01_00.1.hdmi-stereo	module-alsa-card.c	s16le 2ch 44100Hz	SUSPENDED
+default sink: alsa_output.usb-Creative_Technology_Ltd_Sound_BlasterX_G6_AAAAAAAAAAX-00.analog-stereo
+== G6 card profile/ports
+	Name: alsa_card.usb-Creative_Technology_Ltd_Sound_BlasterX_G6_AAAAAAAAAAX-00
+		input:analog-stereo: Analog Stereo Input (sinks: 0, sources: 1, priority: 65, available: yes)
+		input:iec958-stereo: Digital Stereo (IEC958) Input (sinks: 0, sources: 1, priority: 55, available: yes)
+		output:analog-stereo: Analog Stereo Output (sinks: 1, sources: 0, priority: 6500, available: yes)
+		output:analog-stereo+input:analog-stereo: Analog Stereo Duplex (sinks: 1, sources: 1, priority: 6565, available: yes)
+		output:analog-stereo+input:iec958-stereo: Analog Stereo Output + Digital Stereo (IEC958) Input (sinks: 1, sources: 1, priority: 6555, available: yes)
+		output:iec958-stereo: Digital Stereo (IEC958) Output (sinks: 1, sources: 0, priority: 5500, available: yes)
+		output:iec958-stereo+input:analog-stereo: Digital Stereo (IEC958) Output + Analog Stereo Input (sinks: 1, sources: 1, priority: 5565, available: yes)
+		output:iec958-stereo+input:iec958-stereo: Digital Stereo Duplex (IEC958) (sinks: 1, sources: 1, priority: 5555, available: yes)
+		off: Off (sinks: 0, sources: 0, priority: 0, available: yes)
+	Active Profile: output:analog-stereo+input:analog-stereo
+	Ports:
