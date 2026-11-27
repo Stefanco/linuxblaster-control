@@ -1,0 +1,19 @@
+card hw:0
+speaker_switch              on
+speaker_volume              -31 dB
+monitor_line_in_switch      on
+monitor_line_in_volume      0 dB
+monitor_mic_switch          off
+monitor_mic_volume          -3 dB
+monitor_spdif_switch        on
+monitor_spdif_volume        0 dB
+record_line_in_switch       on
+record_line_in_volume       0 dB
+record_mic_switch           on
+record_mic_volume           0 dB
+record_spdif_switch         on
+record_spdif_volume         0 dB
+record_what_u_hear_switch   on
+record_what_u_hear_volume   0 dB
+capture_source              Line In
+clock_source                DSP Clock
