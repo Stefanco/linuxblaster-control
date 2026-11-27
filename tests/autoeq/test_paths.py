@@ -54,8 +54,10 @@ def test_control_and_format_characters_are_refused(bad):
         check_segments(("t", bad))
 
 
-def test_the_real_zero_width_space_folder_is_allowed():
-    check_segments(("Rtings", "HMS II.3 over-ear", "Bose QuietComfort 35 II Gaming Headset\u200b"))
+def test_zero_width_space_is_refused_too():
+    # One real AutoEq folder ends in one; it is left out of the bundled database.
+    with pytest.raises(UnsafeLink):
+        check_segments(("Rtings", "HMS II.3 over-ear", "Bose QuietComfort 35 II Gaming Headset\u200b"))
 
 
 def test_url():

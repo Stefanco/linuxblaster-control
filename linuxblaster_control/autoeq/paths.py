@@ -11,8 +11,6 @@ from urllib.parse import quote, unquote
 BASE_URL = "https://raw.githubusercontent.com/jaakkopasanen/AutoEq/master/results/"
 
 
-ZERO_WIDTH_SPACE = "\u200b"
-
 
 class UnsafeLink(ValueError):
     """A link or path that could leave the results folder."""
@@ -43,10 +41,10 @@ def check_segments(segments: tuple[str, ...]) -> None:
 
 
 def _is_control(char: str) -> bool:
-    # Category C*: controls (incl. DEL and C1), format characters such as bidi overrides.
-    # Exception: one real AutoEq folder ("Bose QuietComfort 35 II Gaming Headset")
-    # ends in a zero-width space; it is invisible but harmless, and URLs encode it.
-    return unicodedata.category(char).startswith("C") and char != ZERO_WIDTH_SPACE
+    # Category C*: controls (incl. DEL and C1) and invisible format characters such
+    # as bidi overrides or zero-width spaces. No exceptions: one real AutoEq folder
+    # ending in a zero-width space is left out of the database instead.
+    return unicodedata.category(char).startswith("C")
 
 
 def fixed_band_eq_url(segments: tuple[str, ...], base: str = BASE_URL) -> str:
