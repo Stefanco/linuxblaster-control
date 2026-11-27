@@ -831,7 +831,7 @@ def test_finds_the_control_interface(tmp_path):
 
 
 def test_hid_id_case_does_not_matter(tmp_path):
-    fake_hidraw(tmp_path, "hidraw5", G6.lower() + "HID_PHYS=usb-1/input4\n")
+    fake_hidraw(tmp_path, "hidraw5", "HID_ID=0003:0000041e:00003256\nHID_PHYS=usb-1/input4\n")
     assert find_control_node(tmp_path, Path("/dev")) == Path("/dev/hidraw5")
 
 
