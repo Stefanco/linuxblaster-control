@@ -1,7 +1,7 @@
 pkgbase = linuxblaster-control
 	pkgdesc = Control the Creative Sound BlasterX G6 USB DAC/amp: SBX effects, EQ, AutoEq, mixer
 	pkgver = 0.1.2
-	pkgrel = 1
+	pkgrel = 2
 	url = https://github.com/Stefanco/linuxblaster-control
 	arch = any
 	license = MIT
@@ -13,6 +13,7 @@ pkgbase = linuxblaster-control
 	makedepends = python-wheel
 	depends = python
 	depends = pyside6
+	depends = qt6-svg
 	depends = python-pyalsa
 	depends = hicolor-icon-theme
 	source = linuxblaster-control-0.1.2.tar.gz::https://github.com/Stefanco/linuxblaster-control/archive/refs/tags/v0.1.2.tar.gz

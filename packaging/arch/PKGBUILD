@@ -1,11 +1,11 @@
 # Build: run ./make-source.sh, then makepkg -si (see the README).
 pkgname=linuxblaster-control
 pkgver=0.1.2
-pkgrel=1
+pkgrel=2
 pkgdesc="Control the Creative Sound BlasterX G6 USB DAC/amp: SBX effects, EQ, AutoEq, mixer"
 arch=('any')
 license=('MIT')
-depends=('python' 'pyside6' 'python-pyalsa' 'hicolor-icon-theme')
+depends=('python' 'pyside6' 'qt6-svg' 'python-pyalsa' 'hicolor-icon-theme')
 makedepends=('python-build' 'python-installer' 'python-setuptools' 'python-wheel')
 checkdepends=('python-pytest' 'python-pytest-qt')
 # A tarball of this git checkout, made by make-source.sh. It is built here from

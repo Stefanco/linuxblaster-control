@@ -3,12 +3,12 @@
 # current checkout use packaging/arch/ instead.
 pkgname=linuxblaster-control
 pkgver=0.1.2
-pkgrel=1
+pkgrel=2
 pkgdesc="Control the Creative Sound BlasterX G6 USB DAC/amp: SBX effects, EQ, AutoEq, mixer"
 arch=('any')
 url="https://github.com/Stefanco/linuxblaster-control"
 license=('MIT')
-depends=('python' 'pyside6' 'python-pyalsa' 'hicolor-icon-theme')
+depends=('python' 'pyside6' 'qt6-svg' 'python-pyalsa' 'hicolor-icon-theme')
 makedepends=('python-build' 'python-installer' 'python-setuptools' 'python-wheel')
 checkdepends=('python-pytest' 'python-pytest-qt')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
