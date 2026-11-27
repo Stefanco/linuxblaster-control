@@ -17,3 +17,6 @@ include = ["linuxblaster_control*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.setuptools.package-data]
+linuxblaster_control = ["autoeq/data/*.json.gz", "autoeq/data/README.md"]
