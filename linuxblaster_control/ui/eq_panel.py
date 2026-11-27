@@ -21,6 +21,7 @@ from linuxblaster_control.ui.eq_curve import EqCurve
 from linuxblaster_control.ui.feature_controls import decibels, feature_control
 
 CUSTOM = "Custom"  # shown when the EQ matches no preset
+SMART_VOLUME_HINT = "Smart Volume is on: it evens out loudness and makes EQ changes harder to hear."
 SHORT_LABELS = {"eq_preamp": "Pre"} | {key: FEATURES[key].label.replace(" Hz", "").replace(" kHz", "k") for key in BAND_KEYS}
 
 
@@ -77,6 +78,11 @@ class EqPanel(QFrame):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(16, 14, 16, 14)
         layout.addLayout(header)
+        self.smart_volume_hint = QLabel(SMART_VOLUME_HINT)
+        self.smart_volume_hint.setProperty("role", "note")
+        self.smart_volume_hint.setWordWrap(True)
+        self.smart_volume_hint.hide()
+        layout.addWidget(self.smart_volume_hint)
         layout.addWidget(self.curve)
         layout.addLayout(bands)
         self.reload_presets()
@@ -133,6 +139,7 @@ class EqPanel(QFrame):
                 control.set_value(values[key])
         gains = [values.get(key, 0.0) for key in BAND_KEYS]
         self.curve.set_curve(values.get("eq_preamp", 0.0), gains, active=values.get("eq") == 1.0)
+        self.smart_volume_hint.setVisible(values.get("smart_volume") == 1.0)
         self._select_matching()
 
     def _select_matching(self) -> None:

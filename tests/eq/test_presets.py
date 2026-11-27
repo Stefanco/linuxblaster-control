@@ -19,7 +19,9 @@ METAL = next(preset for preset in BUILT_IN if preset.name == "Metal")
 
 def test_built_ins():
     assert [preset.name for preset in BUILT_IN] == ["Flat", "Rock", "Alternative", "Punk", "Metal", "Loudness"]
-    assert METAL.gains == (4.0, 4.0, 2.0, -1.0, -2.0, -1.0, 1.0, 3.0, 3.0, 2.0)
+    # Stronger after the first live test (user couldn't hear the ±4 dB versions).
+    assert METAL.gains == (6.0, 6.0, 3.0, -2.0, -4.0, -2.0, 2.0, 5.0, 5.0, 3.0)
+    assert METAL.preamp == -6.0
     for preset in BUILT_IN:
         assert preset.built_in
         assert preset.preamp == -max(0.0, *preset.gains)  # nothing clips
@@ -27,8 +29,8 @@ def test_built_ins():
 
 def test_changes_set_everything_and_switch_the_eq_on_last():
     changes = preset_changes(METAL)
-    assert changes["eq_preamp"] == -4.0
-    assert changes["eq_31hz"] == 4.0
+    assert changes["eq_preamp"] == -6.0
+    assert changes["eq_31hz"] == 6.0
     assert write_order(changes)[-1] == ("eq", 1.0)
 
 

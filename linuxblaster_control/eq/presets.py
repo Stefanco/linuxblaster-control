@@ -43,11 +43,13 @@ def _built_in(name: str, preamp: float, gains: tuple) -> EqPreset:
 
 BUILT_IN = (
     _built_in("Flat", 0, (0, 0, 0, 0, 0, 0, 0, 0, 0, 0)),
-    _built_in("Rock", -3, (3, 3, 2, 0, -1, -1, 0, 2, 3, 3)),
-    _built_in("Alternative", -2, (2, 2, 1, 0, -1, 0, 1, 2, 2, 1)),
-    _built_in("Punk", -3, (2, 3, 1, 0, 0, 1, 2, 3, 2, 1)),
-    _built_in("Metal", -4, (4, 4, 2, -1, -2, -1, 1, 3, 3, 2)),
-    _built_in("Loudness", -4, (4, 3, 1, 0, 0, 0, 0, 1, 3, 3)),
+    # About 1.5x the first versions: at ±4 dB the user couldn't hear a clear
+    # difference (live test 2026-11-27). -6 dB is the G6's lowest preamp.
+    _built_in("Rock", -6, (6, 5, 3, 0, -2, -2, 0, 3, 5, 5)),
+    _built_in("Alternative", -4, (4, 4, 2, 0, -2, 0, 2, 4, 4, 2)),
+    _built_in("Punk", -5, (3, 5, 2, 0, 0, 2, 4, 5, 3, 2)),
+    _built_in("Metal", -6, (6, 6, 3, -2, -4, -2, 2, 5, 5, 3)),
+    _built_in("Loudness", -6, (6, 5, 2, 0, 0, 0, 0, 2, 5, 5)),
 )
 
 

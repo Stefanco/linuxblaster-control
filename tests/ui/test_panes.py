@@ -102,3 +102,12 @@ def test_other_panes_use_cards(qtbot):
     pane = MixerPane(FakeController())
     qtbot.addWidget(pane)
     assert [frame for frame in pane.findChildren(QFrame) if frame.objectName() == "card"]
+
+
+def test_sbx_pane_updates_the_eq_hint_when_smart_volume_changes(qtbot):
+    pane = SbxPane(FakeController())
+    qtbot.addWidget(pane)
+    values = state()
+    values.values["smart_volume"] = 1.0
+    pane.show_device(frozenset({"smart_volume"}), values)
+    assert not pane.eq_panel.smart_volume_hint.isHidden()

@@ -23,6 +23,8 @@ EFFECTS = [
     ("bass", ["bass_level"]),
 ]
 EQ_KEYS = frozenset({"eq", "eq_preamp", *BAND_KEYS})
+# The EQ card also shows a hint while Smart Volume is on.
+EQ_PANEL_KEYS = EQ_KEYS | {"smart_volume"}
 MONITOR_KEYS = ["monitor_line_in", "monitor_mic", "monitor_spdif"]
 RECORD_KEYS = ["record_line_in", "record_mic", "record_spdif", "record_what_u_hear"]
 
@@ -127,7 +129,7 @@ class SbxPane(SettingsPane):
 
     def show_device(self, keys, state) -> None:
         super().show_device(keys, state)
-        if keys & EQ_KEYS:
+        if keys & EQ_PANEL_KEYS:
             self.eq_panel.show_values(state.values)
 
     def show_status(self, status) -> None:

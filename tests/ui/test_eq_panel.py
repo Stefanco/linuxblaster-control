@@ -39,7 +39,7 @@ def test_device_values_select_the_matching_preset(qtbot, tmp_path):
     panel, _ = make(qtbot, tmp_path)
     panel.show_values(device_values(**preset_changes(METAL)))
     assert panel.presets.currentText() == "Metal"
-    assert panel.controls["eq_31hz"].value_text.text() == "+4.0 dB"
+    assert panel.controls["eq_31hz"].value_text.text() == "+6.0 dB"
     panel.show_values(device_values(**{**preset_changes(METAL), "eq_62hz": 0.5}))
     assert panel.presets.currentIndex() == -1
     assert panel.presets.placeholderText() == CUSTOM
@@ -88,3 +88,12 @@ def test_effect_card_uses_stacked_sliders(qtbot):
     card = EffectCard("surround", ["surround_level", "surround_distance"], FakeController())
     qtbot.addWidget(card)
     assert isinstance(card.controls["surround_distance"].layout(), QVBoxLayout)
+
+
+def test_smart_volume_hint(qtbot, tmp_path):
+    panel, _ = make(qtbot, tmp_path)
+    panel.show_values(device_values(smart_volume=1.0))
+    assert not panel.smart_volume_hint.isHidden()
+    assert "Smart Volume" in panel.smart_volume_hint.text()
+    panel.show_values(device_values(smart_volume=0.0))
+    assert panel.smart_volume_hint.isHidden()
