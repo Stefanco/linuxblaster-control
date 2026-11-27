@@ -66,3 +66,7 @@ def test_debian_version_matches_the_project():
 
 def test_rpm_version_matches_the_project():
     assert f"\nVersion:        {VERSION}\n" in packaging_text("rpm", "linuxblaster-control.spec")
+
+
+def test_nix_version_matches_the_project():
+    assert f'version = "{VERSION}";' in packaging_text("nix", "package.nix")
