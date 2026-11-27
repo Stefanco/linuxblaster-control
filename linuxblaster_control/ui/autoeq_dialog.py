@@ -115,6 +115,11 @@ class AutoEqDialog(QDialog):
         for entry in self._entries:
             self.variants.addItem(entry.label if entry.profile else f"{entry.label} (download)")
         self._show_fitted(None)
+        if self._entries:
+            # Preview right away (live test: with nothing selected, Apply stayed grey).
+            # Prefer a variant that is already in the database: no download needed.
+            bundled = [row for row, entry in enumerate(self._entries) if entry.profile is not None]
+            self.variants.setCurrentRow(bundled[0] if bundled else 0)
 
     def _selected_entry(self):
         row = self.variants.currentRow()

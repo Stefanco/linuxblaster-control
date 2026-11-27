@@ -165,3 +165,13 @@ def test_downloaded_row_loses_its_marker_and_is_not_fetched_again(qtbot, tmp_pat
     dialog.variants.setCurrentRow(0)
     assert fetched == [1]
     assert dialog.apply_button.isEnabled()
+
+
+def test_picking_a_headphone_previews_its_first_variant(qtbot, tmp_path):
+    # Live test 2026-11-27: the user picked a headphone, no variant was selected,
+    # so there was no preview and Apply stayed grey.
+    dialog, _ = make(qtbot, tmp_path)
+    dialog.search.setText("hd600")
+    dialog.results.setCurrentRow(0)
+    assert dialog.variants.currentRow() == 0
+    assert dialog.apply_button.isEnabled()
