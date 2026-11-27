@@ -6,3 +6,5 @@ blocking mode; handle_events() waited forever without an event. Fixed in 5e90c40
 (HControl NONBLOCK) with a live regression test (tests/mixer/test_backend_live.py).
 
 Run 2 (with the fix): user reported "works". Request: equalizer presets (planned for 6b).
+
+Run 3 (after 7e13082): Scout presses — mixer pane stayed usable (user: yes); SBX switch usable while Scout on (user: "I think so"). No warnings in the log. Feedback: the GUI looks dated ("not modern"); equalizer presets missing (planned for 6b).
