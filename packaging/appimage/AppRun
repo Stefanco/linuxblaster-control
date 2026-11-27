@@ -1,0 +1,4 @@
+#!/bin/sh
+# Start the app with the bundled Python.
+here=$(dirname "$(readlink -f "$0")")
+exec "$here/usr/python/bin/python3" -m linuxblaster_control "$@"
