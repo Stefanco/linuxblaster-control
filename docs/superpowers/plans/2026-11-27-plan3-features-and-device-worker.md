@@ -1028,6 +1028,15 @@ git commit -m "feat(device): connect with ping retries and full state read"
 
 ### Task 7: Worker (requests, coalescing, notifications, reconnect)
 
+> **Revised after code review** (commit `b0fcfd7`, "fix(device): apply plan 3 worker review
+> findings"). The code below is the first version; the worker in the repository now also survives
+> timeouts and on_event errors, reports partial reads, applies notifications before each read-back,
+> fails pending requests on a silent or unplugged device, paces reconnects and stops cleanly.
+> **SBX/Scout decision:** whenever `status.sbx` or `status.scout` changes (an SBX write, an effect
+> switch that turns SBX on, or a Scout button press), the worker reads all features again.
+> `DeviceState.values` holds what reads currently show; `rules.user_values_readable(status)` tells
+> whether those are the user's own settings.
+
 The worker's `step()` does one round of work. The thread (Task 8) just calls it in a loop, so tests drive `step()` directly.
 
 **Files:**
