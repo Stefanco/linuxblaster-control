@@ -3,6 +3,8 @@
 # fresh Debian 13 container with only the usual desktop libraries. Uses the
 # last commit (git archive): the source and the build and test scripts come
 # from the archive, not from the working tree.
+# The result needs glibc 2.34 or newer: the PySide6 wheel is tagged manylinux_2_34
+# and the highest GLIBC_ symbol version in the bundled files is GLIBC_2.34.
 # The downloads are pinned and checked inside inside.sh.
 set -eu
 cd "$(dirname "$0")/../.."
