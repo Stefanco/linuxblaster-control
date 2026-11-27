@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Linuxblaster Control
+GenericName=Sound Card Control
+Comment=Control the Creative Sound BlasterX G6: effects, EQ, AutoEq and mixer
+Exec=linuxblaster-control
+Icon=linuxblaster-control
+Terminal=false
+Categories=AudioVideo;Audio;Mixer;Qt;
+Keywords=G6;Sound Blaster;Creative;equalizer;EQ;AutoEq;DAC;SBX;
+StartupWMClass=linuxblaster-control
+SingleMainWindow=true

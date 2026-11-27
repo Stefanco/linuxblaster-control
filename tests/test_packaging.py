@@ -19,3 +19,32 @@ def test_readme_is_the_long_description():
 
 def test_the_command_is_linuxblaster_control():
     assert PYPROJECT["project"]["scripts"] == {"linuxblaster-control": "linuxblaster_control.ui.app:main"}
+
+import configparser
+import shutil
+import subprocess
+
+import pytest
+
+DESKTOP = REPO / "packaging" / "linuxblaster-control.desktop"
+
+
+def desktop_entry(path: Path) -> dict:
+    parser = configparser.ConfigParser(interpolation=None)
+    parser.optionxform = str  # keys are case-sensitive
+    parser.read_string(path.read_text())
+    return dict(parser["Desktop Entry"])
+
+
+def test_menu_entry_starts_the_command_with_the_app_icon():
+    entry = desktop_entry(DESKTOP)
+    assert entry["Exec"] == "linuxblaster-control"
+    assert entry["Icon"] == "linuxblaster-control"  # installed as hicolor/scalable/apps/linuxblaster-control.svg
+    # Wayland matches windows to the entry by the desktop file name the app sets.
+    assert DESKTOP.stem == "linuxblaster-control"
+
+
+@pytest.mark.skipif(shutil.which("desktop-file-validate") is None, reason="desktop-file-validate missing")
+def test_menu_entry_is_valid():
+    result = subprocess.run(["desktop-file-validate", str(DESKTOP)], capture_output=True, text=True)
+    assert result.returncode == 0 and result.stdout == "", result.stdout
