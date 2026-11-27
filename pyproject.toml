@@ -12,6 +12,9 @@ dependencies = ["PySide6>=6.5"]
 [project.optional-dependencies]
 dev = ["pytest>=8", "pytest-qt>=4.4"]
 
+[project.scripts]
+linuxblaster-control = "linuxblaster_control.ui.app:main"
+
 [tool.setuptools.packages.find]
 include = ["linuxblaster_control*"]
 

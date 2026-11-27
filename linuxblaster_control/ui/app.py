@@ -5,11 +5,16 @@ import sys
 
 from PySide6.QtWidgets import QApplication
 
+from linuxblaster_control.cli import parse_args
 from linuxblaster_control.device.worker import DeviceWorker
 from linuxblaster_control.ui.controller import Controller
 from linuxblaster_control.ui.device_bridge import DeviceBridge
 from linuxblaster_control.ui.mixer_bridge import MixerBridge, open_g6_mixer
+from linuxblaster_control.ui.icon import app_icon
+from linuxblaster_control.ui.single_instance import SingleInstance
+from linuxblaster_control.ui.startup import StartupProfile
 from linuxblaster_control.ui.theme import apply_theme
+from linuxblaster_control.ui.tray import Tray, start_tray_when_ready
 from linuxblaster_control.ui.window import MainWindow
 
 
@@ -29,13 +34,47 @@ def build(make_worker=DeviceWorker, open_mixer=open_g6_mixer):
 
 
 def main(argv: list[str] | None = None) -> int:
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    app = QApplication(argv if argv is not None else sys.argv)
+    options = parse_args(sys.argv[1:] if argv is None else argv)
+    logging.basicConfig(
+        level=logging.DEBUG if options.debug else logging.INFO,
+        format="%(levelname)s %(name)s: %(message)s",
+    )
+    app = QApplication.instance() or QApplication([sys.argv[0]])
+    app.setApplicationName("linuxblaster-control")
+    app.setDesktopFileName("linuxblaster-control")
+
+    instance = SingleInstance()
+    if not instance.acquire():
+        shown = instance.ask_running_instance_to_show()
+        print("Linuxblaster Control is already running" + ("; showed its window." if shown else "."), file=sys.stderr)
+        return 0
+
     apply_theme(app)
+    icon = app_icon()
+    app.setWindowIcon(icon)
     window, device, mixer = build()
+    instance.show_requested.connect(lambda: _bring_to_front(window))
+    if options.notes:
+        window.show_messages(list(options.notes))
+    if options.apply_profile is not None:
+        startup = StartupProfile(options.apply_profile, window.controller, window.show_messages)
+        device.state_changed.connect(startup.on_device_state)
+        mixer.values_changed.connect(startup.on_mixer_values)
     app.aboutToQuit.connect(device.stop)
     app.aboutToQuit.connect(mixer.stop)
-    window.show()
+    app.aboutToQuit.connect(instance.release)
     device.start()
     mixer.start()
+    if options.tray:
+        tray = Tray(window, window.controller, icon)
+        device.state_changed.connect(tray.show_state)
+        start_tray_when_ready(tray, window, options.start_hidden, options.minimize_to_tray)
+    else:
+        window.show()
     return app.exec()
+
+
+def _bring_to_front(window) -> None:
+    window.showNormal()
+    window.raise_()
+    window.activateWindow()
