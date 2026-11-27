@@ -1564,6 +1564,8 @@ git commit -m "feat(autoeq): build the bundled database from a checkout"
 
 ### Task 10: Search CLI
 
+Revised after code review: see commit 7a3ea90.
+
 **Files:**
 - Create: `linuxblaster_control/tools/autoeq.py`
 - Test: `tests/tools/test_autoeq_cli.py`

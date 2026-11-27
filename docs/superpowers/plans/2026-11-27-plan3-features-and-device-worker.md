@@ -1682,3 +1682,5 @@ git commit -m "docs: live worker watch evidence"
   it can say the values aren't the user's own when they are.
 - `DeviceState.values` holds what reads currently show, not necessarily the user's own settings.
   Use `rules.user_values_readable(status)` to tell before showing them as such.
+- AutoEq names, testers and rigs come from a downloaded index: show them as plain text
+  (Qt.PlainText), never as rich text.
