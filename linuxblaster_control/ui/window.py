@@ -5,7 +5,7 @@ Until the G6 is connected, a page says what's wrong and what to do.
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, Qt, QTimer
 from PySide6.QtWidgets import (
     QApplication,
     QFileDialog,
@@ -64,6 +64,10 @@ def _on(flag: bool) -> str:
 
 
 class MainWindow(QMainWindow):
+    # Class-level defaults: Qt calls changeEvent while the window is still being constructed.
+    hide_on_close = False  # set by the tray: closing then only hides the window
+    minimize_to_tray = False  # --minimize-to-tray (X11; Wayland may not report minimising)
+
     def __init__(self, controller, open_autoeq=None, pick_save_path=None, pick_open_path=None):
         super().__init__()
         self.setWindowTitle("Linuxblaster Control")
@@ -138,6 +142,22 @@ class MainWindow(QMainWindow):
         self.resize(1100, 760)
         self.connection_page.setText(STARTING_TEXT)
         self.status_text.setText("G6: looking")
+
+    @property
+    def controller(self):
+        return self._controller
+
+    def closeEvent(self, event) -> None:
+        if self.hide_on_close:
+            event.ignore()
+            self.hide()
+        else:
+            event.accept()
+
+    def changeEvent(self, event) -> None:
+        super().changeEvent(event)
+        if self.minimize_to_tray and event.type() == QEvent.Type.WindowStateChange and self.isMinimized():
+            QTimer.singleShot(0, self.hide)  # hide after Qt has finished minimising
 
     def _autoeq_requested(self) -> None:
         if not self._availability.effects:

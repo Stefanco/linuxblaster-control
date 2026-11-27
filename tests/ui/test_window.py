@@ -219,3 +219,24 @@ def test_several_messages_share_one_status_bar_message(qtbot):
     window = connected_window(qtbot)
     window.show_messages(["One.", "Two."])
     assert window.statusBar().currentMessage() == "One. Two."
+
+
+def test_close_hides_when_a_tray_is_active(qtbot):
+    window = make(qtbot)
+    window.show()
+    window.hide_on_close = True
+    assert window.close() is False  # the close was turned into a hide
+    assert not window.isVisible()
+
+
+def test_close_quits_without_a_tray(qtbot):
+    window = make(qtbot)
+    window.show()
+    assert window.close() is True
+
+
+def test_controller_is_available_for_the_tray(qtbot):
+    controller = FakeController()
+    window = MainWindow(controller)
+    qtbot.addWidget(window)
+    assert window.controller is controller
