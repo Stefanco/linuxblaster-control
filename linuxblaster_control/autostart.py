@@ -35,12 +35,22 @@ def app_command() -> list[str]:
     # The AppImage runtime sets $APPIMAGE to the .AppImage file; sys.executable
     # would point into its temporary mount, which is gone after log-out.
     appimage = os.environ.get("APPIMAGE")
-    if appimage:
+    if appimage and _runs_inside_appdir():
         return [appimage]
     installed = shutil.which("linuxblaster-control")
     if installed:
         return [installed]
     return [sys.executable, "-m", "linuxblaster_control"]
+
+
+def _runs_inside_appdir() -> bool:
+    """True if this Python is the one bundled in the AppImage that set $APPDIR.
+
+    $APPIMAGE and $APPDIR are inherited by child processes: a .deb copy started
+    from a terminal inside another AppImage must not autostart that AppImage.
+    """
+    appdir = os.environ.get("APPDIR")
+    return bool(appdir) and Path(sys.executable).is_relative_to(appdir)
 
 
 def enable(command: list[str] | None = None) -> None:

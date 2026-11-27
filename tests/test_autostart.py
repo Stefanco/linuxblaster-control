@@ -58,5 +58,17 @@ def test_inside_an_appimage_the_appimage_file_is_started(monkeypatch):
     # Inside an AppImage, sys.executable lives under a temporary /tmp/.mount_*
     # folder that is gone after log-out; $APPIMAGE is the .AppImage file itself.
     monkeypatch.setenv("APPIMAGE", "/home/me/Apps/Linuxblaster_Control.AppImage")
+    monkeypatch.setenv("APPDIR", "/tmp/.mount_Linuxbabc123")
+    monkeypatch.setattr(autostart.sys, "executable", "/tmp/.mount_Linuxbabc123/usr/python/bin/python3")
     monkeypatch.setattr(autostart.shutil, "which", lambda name: "/usr/bin/linuxblaster-control")
     assert autostart.app_command() == ["/home/me/Apps/Linuxblaster_Control.AppImage"]
+
+
+def test_an_inherited_appimage_variable_is_ignored(monkeypatch):
+    # A deb or rpm copy started from a terminal inside *another* AppImage
+    # inherits $APPIMAGE and $APPDIR, but runs its own Python.
+    monkeypatch.setenv("APPIMAGE", "/home/me/Apps/Other.AppImage")
+    monkeypatch.setenv("APPDIR", "/tmp/.mount_Otherabc123")
+    monkeypatch.setattr(autostart.sys, "executable", "/usr/bin/python3")
+    monkeypatch.setattr(autostart.shutil, "which", lambda name: "/usr/bin/linuxblaster-control")
+    assert autostart.app_command() == ["/usr/bin/linuxblaster-control"]
