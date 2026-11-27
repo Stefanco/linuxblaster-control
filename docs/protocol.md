@@ -186,6 +186,12 @@ Choice controls (read through `alsahcontrol`; `alsamixer` has no item names):
   manual describes as Direct Mode. So Direct Mode needs no HID `39` command (open question 15).
 - Mic monitoring switch (External Mic playback): on → off → restored: ok.
 - Not used: `PCM` and `Input Gain Control` (no dB, meaning unclear).
+- **Leaving Direct Mode silences the output** (verified 2026-11-27): after `Stereo Direct` → `DSP Clock`,
+  the Scout LED stopped blinking and every setting read normal (mixer, HID, PipeWire stream running),
+  but the speakers on Line/Optical Out stayed silent. Selecting the output again over HID
+  (`2c 00` Headphones → Speakers) brought the sound back
+  (`docs/evidence/sound-recovery-2026-11-27.txt`). **The app must re-select the current output after
+  switching Direct Mode off.** Whether switching it *on* needs the same is unknown.
 
 ## Claims from the spec (§4.6)
 

@@ -1684,3 +1684,7 @@ git commit -m "docs: live worker watch evidence"
   Use `rules.user_values_readable(status)` to tell before showing them as such.
 - AutoEq names, testers and rigs come from a downloaded index: show them as plain text
   (Qt.PlainText), never as rich text.
+- Direct Mode (mixer `clock_source` = Stereo Direct): after switching it OFF, Line/Optical Out stays
+  silent until the output is selected again over HID. The UI must, after leaving Direct Mode,
+  re-select the current output (e.g. write the other output, then the current one) and tell the
+  user briefly. See docs/protocol.md, "ALSA mixer".

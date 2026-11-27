@@ -1,0 +1,9 @@
+== output (2c 00; set_output_speakers #6. Moves audio to the other output while it runs)
+original: 2
+write 4 -> read 4  ok
+   notification 2c: 01 04 00 00 00
+write 2 -> read 2  ok
+   notification 2c: 01 02 00 00 00
+restored: 2
+   notification 2c: 01 02 00 00 00
+
