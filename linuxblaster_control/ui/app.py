@@ -15,6 +15,7 @@ from linuxblaster_control.ui.single_instance import SingleInstance
 from linuxblaster_control.ui.startup import StartupProfile
 from linuxblaster_control.ui.theme import apply_theme
 from linuxblaster_control.ui.tray import Tray, start_tray_when_ready
+from linuxblaster_control.ui.usb_warning import UsbFallbackWarning
 from linuxblaster_control.ui.window import MainWindow
 
 
@@ -56,6 +57,8 @@ def main(argv: list[str] | None = None) -> int:
     instance.show_requested.connect(lambda: _bring_to_front(window))
     tray = Tray(window, window.controller, icon) if options.tray else None
     show_messages = _message_shower(window, tray)
+    usb_warning = UsbFallbackWarning(show_messages)  # lives as long as main()
+    device.connection_changed.connect(usb_warning.on_connection)
     if tray is not None:
         window.availability_changed.connect(tray.show_availability)
     if options.notes:
