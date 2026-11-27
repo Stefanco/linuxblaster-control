@@ -175,3 +175,47 @@ def test_profile_buttons_use_the_pickers(qtbot, tmp_path, monkeypatch):
     window.save_profile_button.click()
     assert path.exists()
     window.load_profile_button.click()  # picker cancelled: nothing happens
+
+
+def connected_window(qtbot, **kwargs):
+    window = MainWindow(FakeController(), **kwargs)
+    qtbot.addWidget(window)
+    window.show_device_state(frozenset(FEATURES) | {"status", "output"}, state())
+    return window
+
+
+def test_autoeq_is_refused_while_effects_are_unavailable(qtbot):
+    opened = []
+    window = MainWindow(FakeController(), open_autoeq=opened.append)
+    qtbot.addWidget(window)
+    window.show_device_state(frozenset(FEATURES) | {"status", "output"}, state(scout=True))
+    window.sbx_pane.eq_panel.autoeq_requested.emit()
+    assert opened == []
+    assert "Effects are not available right now" in window.statusBar().currentMessage()
+
+
+def test_load_is_refused_until_the_state_is_known(qtbot, tmp_path):
+    controller = FakeController()
+    window = MainWindow(controller, pick_open_path=lambda: tmp_path / "p.json")
+    qtbot.addWidget(window)
+    window.load_profile_button.click()
+    assert controller.calls == []
+    assert "haven't been read yet" in window.statusBar().currentMessage()
+
+
+def test_load_in_scout_mode_loads_and_warns(qtbot, tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    path = tmp_path / "p.json"
+    window = connected_window(qtbot, pick_save_path=lambda: path, pick_open_path=lambda: path)
+    window.show_mixer_values(frozenset({"capture_source"}), {"capture_source": 0})
+    window.save_profile_button.click()
+    window.show_device_state(frozenset({"status"}), state(scout=True))
+    window.load_profile_button.click()
+    assert any(call[0] == "apply_changes" for call in window._controller.calls)
+    assert "Scout Mode is on" in window.statusBar().currentMessage()
+
+
+def test_several_messages_share_one_status_bar_message(qtbot):
+    window = connected_window(qtbot)
+    window.show_messages(["One.", "Two."])
+    assert window.statusBar().currentMessage() == "One. Two."

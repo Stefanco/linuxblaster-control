@@ -10,6 +10,9 @@ from dataclasses import dataclass
 from linuxblaster_control.protocol.rules import GlobalStatus
 
 
+EFFECTS_UNAVAILABLE = "Effects are not available right now (Scout or Direct Mode)."
+
+
 @dataclass(frozen=True)
 class Availability:
     effects: bool  # SBX effects and EQ can be changed

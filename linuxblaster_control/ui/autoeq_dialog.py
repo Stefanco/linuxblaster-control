@@ -5,6 +5,7 @@ as plain text. Downloads run in the background; only this (UI) thread
 changes the database.
 """
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QDialog,
     QHBoxLayout,
@@ -18,6 +19,7 @@ from PySide6.QtWidgets import (
 from linuxblaster_control.autoeq.fetch import fetch_text
 from linuxblaster_control.autoeq.fit import device_changes, fit_to_device
 from linuxblaster_control.autoeq.update import download_index, profile_for
+from linuxblaster_control.ui.availability import EFFECTS_UNAVAILABLE
 from linuxblaster_control.ui.background import run_in_background
 from linuxblaster_control.ui.eq_curve import EqCurve
 
@@ -29,12 +31,23 @@ def _note(text: str = "") -> QLabel:
     label = QLabel(text)
     label.setProperty("role", "note")
     label.setWordWrap(True)
+    label.setTextFormat(Qt.TextFormat.PlainText)  # downloaded names are never HTML
     return label
 
 
 class AutoEqDialog(QDialog):
-    def __init__(self, controller, database, cache, output_is_speakers: bool, fetch=fetch_text, run=run_in_background):
-        super().__init__()
+    def __init__(
+        self,
+        controller,
+        database,
+        cache,
+        output_is_speakers: bool,
+        fetch=fetch_text,
+        run=run_in_background,
+        can_apply=lambda: True,
+        parent=None,
+    ):
+        super().__init__(parent)
         self.setWindowTitle("AutoEq")
         self.resize(820, 560)
         self._controller = controller
@@ -42,6 +55,8 @@ class AutoEqDialog(QDialog):
         self._cache = cache
         self._fetch = fetch
         self._run = run
+        self._can_apply = can_apply
+        self._closed = False  # background results that arrive later are dropped
         self._entries = []
         self._fitted = None
 
@@ -84,6 +99,10 @@ class AutoEqDialog(QDialog):
         close_button.clicked.connect(self.reject)
         self.status.setText(f"{len(database.entries)} headphone profiles ({database.source or 'no bundled database'}).")
 
+    def done(self, result: int) -> None:
+        self._closed = True
+        super().done(result)
+
     # --- searching and picking -------------------------------------------------
 
     def _search(self, text: str) -> None:
@@ -97,11 +116,15 @@ class AutoEqDialog(QDialog):
             self.variants.addItem(entry.label if entry.profile else f"{entry.label} (download)")
         self._show_fitted(None)
 
+    def _selected_entry(self):
+        row = self.variants.currentRow()
+        return self._entries[row] if 0 <= row < len(self._entries) else None
+
     def _pick_variant(self, row: int) -> None:
-        if not 0 <= row < len(self._entries):
+        entry = self._selected_entry()
+        if entry is None:
             self._show_fitted(None)
             return
-        entry = self._entries[row]
         if entry.profile is not None:
             self._show_fitted(entry.profile)
             return
@@ -109,14 +132,26 @@ class AutoEqDialog(QDialog):
         self._run(
             lambda: profile_for(entry, self._cache, self._fetch),
             lambda profile: self._downloaded(entry, profile),
-            lambda error: self.status.setText(f"Download failed: {error}"),
+            lambda error: self._download_failed(entry, error),
         )
 
+    def _download_failed(self, entry, error) -> None:
+        if self._closed:
+            return
+        self.status.setText(f"Download of {entry.name} failed: {error}")
+
     def _downloaded(self, entry, profile) -> None:
-        self._database.with_profile(entry, profile)
+        if self._closed:
+            return
+        stored = self._database.with_profile(entry, profile)
         self.status.setText(f"Downloaded {entry.name}.")
-        if self._entries and self.variants.currentRow() >= 0 and self._entries[self.variants.currentRow()].path == entry.path:
-            self._show_fitted(profile)
+        for row, shown in enumerate(self._entries):
+            if shown.path == entry.path:
+                self._entries[row] = stored
+                self.variants.item(row).setText(stored.label)
+        selected = self._selected_entry()
+        if selected is not None and selected.path == entry.path:
+            self._show_fitted(selected.profile)
 
     def _show_fitted(self, profile) -> None:
         if profile is None:
@@ -135,6 +170,9 @@ class AutoEqDialog(QDialog):
     def _apply(self) -> None:
         if self._fitted is None:
             return
+        if not self._can_apply():
+            self.status.setText(EFFECTS_UNAVAILABLE)
+            return
         self._controller.apply_changes(device_changes(self._fitted))
         self.status.setText("Applied to the G6's equalizer.")
 
@@ -144,11 +182,15 @@ class AutoEqDialog(QDialog):
         self._run(lambda: download_index(self._cache, self._fetch), self._index_downloaded, self._update_failed)
 
     def _index_downloaded(self, entries) -> None:
+        if self._closed:
+            return
         added = self._database.add_index(entries)
         self.update_button.setEnabled(True)
         self.status.setText(f"Database updated: {added} new headphones.")
         self._search(self.search.text())
 
     def _update_failed(self, error) -> None:
+        if self._closed:
+            return
         self.update_button.setEnabled(True)
         self.status.setText(f"Update failed: {error}")

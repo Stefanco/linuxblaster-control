@@ -119,6 +119,7 @@ def test_reset_asks_and_applies_the_defaults(qtbot):
     controller = FakeController()
     pane = SbxPane(controller, confirm=lambda text: True)
     qtbot.addWidget(pane)
+    pane.reset_button.setEnabled(True)
     pane.reset_button.click()
     assert controller.calls == [("apply_changes", RESET_CHANGES)]
 
@@ -129,3 +130,15 @@ def test_reset_can_be_cancelled(qtbot):
     qtbot.addWidget(pane)
     pane.reset_button.click()
     assert controller.calls == []
+
+
+def test_reset_button_follows_the_availability(qtbot):
+    pane = SbxPane(FakeController())
+    qtbot.addWidget(pane)
+    assert not pane.reset_button.isEnabled()  # nothing known yet
+    pane.show_availability(effect_availability(GlobalStatus(sbx=True, scout=False, noise_reduction=True), False))
+    assert pane.reset_button.isEnabled()
+    pane.show_availability(effect_availability(GlobalStatus(sbx=True, scout=True, noise_reduction=True), False))
+    assert not pane.reset_button.isEnabled()  # Scout
+    pane.show_availability(effect_availability(GlobalStatus(sbx=True, scout=False, noise_reduction=True), True))
+    assert not pane.reset_button.isEnabled()  # Direct Mode

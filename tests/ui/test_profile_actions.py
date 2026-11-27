@@ -44,7 +44,7 @@ def test_load_applies_the_values(tmp_path, monkeypatch):
     path = tmp_path / "mine.json"
     save_profile(device_state(), mixer_values(), path)
     controller = FakeController()
-    messages = load_profile(path, controller)
+    messages = load_profile(path, controller, scout=False)
     (name, changes), = controller.calls
     assert name == "apply_changes" and changes["bass"] == 1.0
     assert any("Loaded" in message for message in messages)
@@ -54,6 +54,35 @@ def test_load_of_a_bad_file_says_why(tmp_path):
     path = tmp_path / "bad.json"
     path.write_text("not json")
     controller = FakeController()
-    messages = load_profile(path, controller)
+    messages = load_profile(path, controller, scout=False)
     assert controller.calls == []
     assert messages and "bad.json" in messages[0]
+
+
+def test_load_in_scout_mode_still_loads_but_says_what_to_do(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    path = tmp_path / "mine.json"
+    save_profile(device_state(), mixer_values(), path)
+    controller = FakeController()
+    messages = load_profile(path, controller, scout=True)
+    assert controller.calls
+    assert "Scout Mode is on: switch SBX on or press the Scout button for the SBX/EQ settings to take effect." in messages
+
+
+def test_save_succeeds_even_if_remembering_it_fails(tmp_path, monkeypatch):
+    def fail(path):
+        raise OSError("read-only")
+
+    monkeypatch.setattr("linuxblaster_control.ui.profile_actions.remember_last_profile", fail)
+    path = tmp_path / "mine.json"
+    messages = save_profile(device_state(), mixer_values(), path)
+    assert path.exists()
+    assert messages[0].startswith("Saved")
+
+
+def test_save_with_missing_values_still_writes_and_notes_it(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    path = tmp_path / "partial.json"
+    messages = save_profile(device_state(), {}, path)
+    assert path.exists()
+    assert any("could not be read" in message for message in messages)

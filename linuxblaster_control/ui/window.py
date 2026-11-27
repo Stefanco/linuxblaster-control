@@ -7,6 +7,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
+    QApplication,
     QFileDialog,
     QHBoxLayout,
     QLabel,
@@ -28,7 +29,7 @@ from linuxblaster_control.protocol.features import FEATURES, OUTPUT
 from linuxblaster_control.mixer.controls import MIXER_CONTROLS
 from linuxblaster_control.profiles.paths import profiles_dir
 from linuxblaster_control.ui.autoeq_dialog import AutoEqDialog
-from linuxblaster_control.ui.availability import effect_availability
+from linuxblaster_control.ui.availability import EFFECTS_UNAVAILABLE, effect_availability
 from linuxblaster_control.ui.controller import DIRECT_MODE_ON
 from linuxblaster_control.ui.panes import MixerPane, PlaybackPane, RecordingPane, SbxPane
 from linuxblaster_control.ui.profile_actions import load_profile, save_profile
@@ -132,24 +133,39 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(self.pages)
 
         self._state = None
+        self._availability = effect_availability(None, False)
         self._direct_mode = False
         self.resize(1100, 760)
         self.connection_page.setText(STARTING_TEXT)
         self.status_text.setText("G6: looking")
 
     def _autoeq_requested(self) -> None:
+        if not self._availability.effects:
+            self.show_message(EFFECTS_UNAVAILABLE)
+            return
         output = self._state.output if self._state is not None else None
         self._open_autoeq(output == OUTPUT_SPEAKERS)
 
     def _open_autoeq_dialog(self, output_is_speakers: bool) -> None:
         # The database is loaded on first use, so starting the app stays quick.
         if self._autoeq_database is None:
-            self._autoeq_cache = Cache(default_cache_dir())
-            self._autoeq_database = load_bundled()
-            load_cached_index(self._autoeq_database, self._autoeq_cache)
-        dialog = AutoEqDialog(self._controller, self._autoeq_database, self._autoeq_cache, output_is_speakers)
-        dialog.setParent(self, dialog.windowFlags())
+            QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+            try:
+                self._autoeq_cache = Cache(default_cache_dir())
+                self._autoeq_database = load_bundled()
+                load_cached_index(self._autoeq_database, self._autoeq_cache)
+            finally:
+                QApplication.restoreOverrideCursor()
+        dialog = AutoEqDialog(
+            self._controller,
+            self._autoeq_database,
+            self._autoeq_cache,
+            output_is_speakers,
+            can_apply=lambda: self._availability.effects,
+            parent=self,
+        )
         dialog.exec()
+        dialog.deleteLater()
 
     def _save_profile(self) -> None:
         if self._state is None:
@@ -157,21 +173,23 @@ class MainWindow(QMainWindow):
             return
         path = self._pick_save_path()
         if path is not None:
-            for text in save_profile(self._state, self._mixer_values, path):
-                self.show_message(text)
+            self.show_messages(save_profile(self._state, self._mixer_values, path))
 
     def _load_profile(self) -> None:
+        if self._state is None or self._state.connection is not Connection.CONNECTED:
+            self.show_message("The G6's settings haven't been read yet.")
+            return
         path = self._pick_open_path()
         if path is not None:
-            for text in load_profile(path, self._controller):
-                self.show_message(text)
+            scout = self._state.status is not None and self._state.status.scout
+            self.show_messages(load_profile(path, self._controller, scout))
 
     def _ask_save_path(self):
         profiles_dir().mkdir(parents=True, exist_ok=True)
         name, _ = QFileDialog.getSaveFileName(self, "Save profile", str(profiles_dir()), "Profiles (*.json)")
         if not name:
             return None
-        return Path(name) if name.endswith(".json") else Path(name + ".json")
+        return Path(name) if name.lower().endswith(".json") else Path(name + ".json")
 
     def _ask_open_path(self):
         name, _ = QFileDialog.getOpenFileName(self, "Load profile", str(profiles_dir()), "Profiles (*.json)")
@@ -223,11 +241,16 @@ class MainWindow(QMainWindow):
     def show_message(self, text: str) -> None:
         self.statusBar().showMessage(text, MESSAGE_MS)
 
+    def show_messages(self, texts: list[str]) -> None:
+        """Several messages as one, so the first isn't replaced at once by the next."""
+        self.show_message(" ".join(texts))
+
     # --- helpers ---------------------------------------------------------------------
 
     def _update_availability(self) -> None:
         status = self._state.status if self._state is not None else None
-        self.sbx_pane.show_availability(effect_availability(status, self._direct_mode))
+        self._availability = effect_availability(status, self._direct_mode)
+        self.sbx_pane.show_availability(self._availability)
 
     def _update_status_text(self) -> None:
         state = self._state

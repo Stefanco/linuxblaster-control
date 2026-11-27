@@ -127,6 +127,7 @@ class SbxPane(SettingsPane):
         self.sbx.value_chosen.connect(lambda value: controller.set_sbx(value >= 0.5))
         self._confirm = confirm or (lambda text: _confirm_with_a_dialog(self, text))
         self.reset_button = QPushButton("Reset All")
+        self.reset_button.setEnabled(False)  # until the G6 says effects are available
         self.reset_button.clicked.connect(self._reset_all)
         header = QHBoxLayout()
         header.addWidget(self.sbx)
@@ -162,6 +163,7 @@ class SbxPane(SettingsPane):
         for control in self.device_controls.values():
             control.set_available(availability.effects)
         self.eq_panel.set_available(availability.effects)
+        self.reset_button.setEnabled(availability.effects)
         self.sbx.set_available(availability.sbx)
         self.set_note(availability.note)
 
