@@ -9,6 +9,7 @@ Only the targets in VERIFY_TARGETS can be written, after the user agreed.
 
 import argparse
 import sys
+import time
 from collections.abc import Callable
 
 from linuxblaster_control.mixer.card import find_g6_card
@@ -37,7 +38,8 @@ def describe(mixer: Mixer) -> list[str]:
     return [f"{key:27} {format_value(mixer, key, value)}" for key, value in mixer.values.items()]
 
 
-def verify(mixer: Mixer, key: str, out: Callable[[str], None]) -> str:
+def verify(mixer: Mixer, key: str, out: Callable[[str], None], hold: float = 0.0) -> str:
+    """Write each test value (keeping it `hold` seconds, so a person can watch), then restore."""
     original = mixer.values[key]
     out(f"== {key}: original {format_value(mixer, key, original)}")
     result = "ok"
@@ -49,6 +51,7 @@ def verify(mixer: Mixer, key: str, out: Callable[[str], None]) -> str:
             if verdict != "ok":
                 result = "mismatch"
             out(f"write {format_value(mixer, key, value)} -> read {format_value(mixer, key, read_back)}  {verdict}")
+            time.sleep(hold)
     finally:
         mixer.set(key, original)
         out(f"restored: {format_value(mixer, key, mixer.values[key])}")
@@ -58,6 +61,7 @@ def verify(mixer: Mixer, key: str, out: Callable[[str], None]) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Show the G6 mixer, or verify one write.")
     parser.add_argument("--verify", choices=sorted(VERIFY_TARGETS))
+    parser.add_argument("--hold", type=float, default=0.0, help="seconds to keep each test value")
     args = parser.parse_args(argv)
 
     card = find_g6_card()
@@ -68,7 +72,7 @@ def main(argv: list[str] | None = None) -> int:
     mixer = Mixer(PyAlsaBackend(card))
     mixer.read_all()
     if args.verify:
-        return 0 if verify(mixer, args.verify, print) == "ok" else 1
+        return 0 if verify(mixer, args.verify, lambda line: print(line, flush=True), args.hold) == "ok" else 1
     print(f"card {card}")
     for line in describe(mixer):
         print(line)

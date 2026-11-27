@@ -17,3 +17,10 @@ record_what_u_hear_switch   on
 record_what_u_hear_volume   0 dB
 capture_source              Line In
 clock_source                DSP Clock
+== capture_source: original Line In
+write External Mic -> read External Mic  ok
+restored: Line In
+== monitor_mic_switch: original off
+write on -> read on  ok
+write off -> read off  ok
+restored: off

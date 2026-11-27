@@ -28,3 +28,10 @@ def test_verify_writes_reads_back_and_restores():
 
 def test_verify_targets_are_harmless_ones():
     assert set(VERIFY_TARGETS) == {"capture_source", "monitor_mic_switch", "clock_source"}
+
+
+def test_verify_can_hold_each_value(monkeypatch):
+    slept = []
+    monkeypatch.setattr("linuxblaster_control.tools.mixer.time.sleep", slept.append)
+    verify(make_mixer(), "monitor_mic_switch", lambda line: None, hold=5.0)
+    assert slept == [5.0, 5.0]
