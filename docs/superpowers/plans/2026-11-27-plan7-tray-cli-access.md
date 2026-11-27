@@ -1295,3 +1295,14 @@ Record the answers in `docs/evidence/ui-live-2026-11-27.txt` and commit.
 
 - `.venv/bin/pytest` passes.
 - The tray works on the user's KDE desktop, a second launch shows the first window, closing hides to the tray, and a start-up profile applies only what differs.
+
+## Changes after the final review
+
+1. The tray's SBX item and EQ preset menu follow the window's availability (disabled without a connection, Scout or Direct Mode).
+2. No Scout note at start-up when the profile switches SBX on and wants Scout off (SBX on ends Scout).
+3. Start-up messages also show as a tray balloon while the window is hidden.
+4. The install script uses `|| exit 3` instead of `set -e` (pkexec owns exit 126/127), pkexec is called by absolute path, and a PermissionError on timeout gives the "No answer" message.
+5. Single-instance lock and socket names include the user id; a failed listen is logged.
+6. The second-launch test fails if the app would start (build and apply_theme raise).
+7. The closeEvent comment explains why session saving isn't relied on under Wayland.
+8. start_tray_when_ready uses a plain `nonlocal` counter.
