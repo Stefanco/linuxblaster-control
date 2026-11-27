@@ -24,21 +24,23 @@ TIMEOUT = 300  # seconds; the password dialog waits for the user
 
 _RULE_LINES = " ".join(shlex.quote(line) for line in RULE_TEXT.splitlines())
 
-INSTALL_SCRIPT = f"""set -eu
+# No `set -e`: pkexec itself uses exit 126 (cancelled) and 127 (not authorised),
+# so a failing command must exit with our own code 3 instead.
+INSTALL_SCRIPT = f"""set -u
 dir=/etc/udev/rules.d
-mkdir -p "$dir"
-tmp=$(mktemp "$dir/.{RULE_NAME}.XXXXXX")
+mkdir -p "$dir" || exit 3
+tmp=$(mktemp "$dir/.{RULE_NAME}.XXXXXX") || exit 3
 trap 'rm -f "$tmp"' EXIT  # after a failure, leave nothing half-done behind
-printf '%s\\n' {_RULE_LINES} > "$tmp"
-chmod 644 "$tmp"
-mv -f "$tmp" "$dir/{RULE_NAME}"
-/usr/bin/udevadm control --reload
+printf '%s\\n' {_RULE_LINES} > "$tmp" || exit 3
+chmod 644 "$tmp" || exit 3
+mv -f "$tmp" "$dir/{RULE_NAME}" || exit 3
+/usr/bin/udevadm control --reload || exit 3
 for node in /sys/class/hidraw/hidraw*; do
     if grep -qix 'HID_ID={G6_HID_ID}' "$node/device/uevent" 2>/dev/null; then
-        /usr/bin/udevadm trigger --action=change "$node"
+        /usr/bin/udevadm trigger --action=change "$node" || exit 3
     fi
 done
-/usr/bin/udevadm settle
+/usr/bin/udevadm settle || exit 3
 """
 
 
@@ -53,7 +55,7 @@ def rule_installed(dirs=RULE_DIRS) -> bool:
 
 
 def install_command() -> list[str]:
-    return ["pkexec", "/bin/sh", "-c", INSTALL_SCRIPT]
+    return ["/usr/bin/pkexec", "/bin/sh", "-c", INSTALL_SCRIPT]
 
 
 def install_rule(run=subprocess.run) -> InstallResult:
@@ -62,7 +64,7 @@ def install_rule(run=subprocess.run) -> InstallResult:
         completed = run(install_command(), capture_output=True, text=True, timeout=TIMEOUT)
     except FileNotFoundError:
         return InstallResult(False, "pkexec is not installed, so the rule can't be installed from the app. See the README.")
-    except subprocess.TimeoutExpired:
+    except (subprocess.TimeoutExpired, PermissionError):  # the root child can't be killed on timeout
         return InstallResult(False, "No answer to the password dialog in time.")
     if completed.returncode == 0:
         return InstallResult(True, "Access allowed. If the G6 still isn't found, unplug it and plug it back in.")

@@ -24,8 +24,17 @@ def test_script_is_a_constant_shell_script_without_user_input():
     subprocess.run(["sh", "-n", "-c", INSTALL_SCRIPT], check=True)  # valid shell syntax
 
 
+def test_script_never_exits_126_or_127_itself():
+    # pkexec uses 126 (cancelled) and 127 (not authorised); `set -e` could pass those on from a command.
+    assert "set -e" not in INSTALL_SCRIPT
+    skipped = ("set ", "trap ", "for ", "if ", "fi", "done", "dir=", "#")
+    for line in INSTALL_SCRIPT.splitlines():
+        if not line.strip().startswith(skipped):
+            assert line.endswith("|| exit 3"), line
+
+
 def test_command_runs_the_script_through_pkexec_without_a_shell():
-    assert install_command() == ["pkexec", "/bin/sh", "-c", INSTALL_SCRIPT]
+    assert install_command() == ["/usr/bin/pkexec", "/bin/sh", "-c", INSTALL_SCRIPT]
 
 
 def test_results():
@@ -41,6 +50,18 @@ def test_missing_pkexec():
         raise FileNotFoundError("pkexec")
 
     assert "pkexec" in install_rule(run=missing).message
+
+
+def test_no_answer_to_the_dialog_in_time():
+    def timed_out(*args, **kwargs):
+        raise subprocess.TimeoutExpired("pkexec", 1)
+
+    def cannot_kill_root_child(*args, **kwargs):
+        raise PermissionError("kill")  # subprocess can't stop pkexec's root child
+
+    for run in (timed_out, cannot_kill_root_child):
+        result = install_rule(run=run)
+        assert not result.ok and "No answer to the password dialog in time." in result.message
 
 
 def test_rule_installed(tmp_path):
