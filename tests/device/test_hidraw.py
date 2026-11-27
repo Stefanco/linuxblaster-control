@@ -62,3 +62,16 @@ def test_read_returns_report_or_none_on_timeout():
         os.write(write_end, bytes(range(64)))
         assert device.read_report(timeout=0.1) == bytes(range(64))
     os.close(write_end)
+
+
+def test_short_write_is_an_error(monkeypatch):
+    monkeypatch.setattr(os, "write", lambda fd, data: 10)
+    device = HidrawDevice(-1)
+    with pytest.raises(OSError, match="short write: 10 of 65 bytes"):
+        device.write_report(b"\x01")
+
+
+def test_find_control_node_skips_entry_without_uevent(tmp_path):
+    (tmp_path / "hidraw0" / "device").mkdir(parents=True)  # no uevent file
+    fake_hidraw(tmp_path, "hidraw1", G6 + "HID_PHYS=usb-1/input4\n")
+    assert find_control_node(tmp_path, Path("/dev")) == Path("/dev/hidraw1")

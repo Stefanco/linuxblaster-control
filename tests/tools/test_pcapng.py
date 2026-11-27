@@ -73,3 +73,25 @@ def test_big_endian_section():
         + be_block(6, struct.pack(">IIIII", 0, 0, 0, 1, 1) + b"\x55")
     )
     assert parse_packets(raw) == [Packet(link_type=220, timestamp=0, data=b"\x55")]
+
+
+def test_short_interface_block_is_an_error():
+    empty_interface = block(0x00000001, b"")  # padding can't make it 2+ bytes
+    with pytest.raises(PcapngError, match="truncated interface description block"):
+        parse_packets(section_header() + empty_interface)
+
+
+def test_each_section_has_its_own_interface_table():
+    raw = (
+        section_header() + interface(220) + enhanced_packet(0, b"\x01")
+        + section_header() + interface(1) + enhanced_packet(0, b"\x02")
+    )
+    assert [p.link_type for p in parse_packets(raw)] == [220, 1]
+
+
+def test_packet_longer_than_its_block_is_an_error():
+    # Claims 10 captured bytes but the block only holds 1.
+    header = struct.pack("<IIIII", 0, 0, 0, 10, 10)
+    raw = section_header() + interface(220) + block(0x00000006, header + b"\x01")
+    with pytest.raises(PcapngError, match="truncated packet data"):
+        parse_packets(raw)

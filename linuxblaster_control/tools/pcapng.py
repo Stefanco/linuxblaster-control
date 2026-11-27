@@ -51,6 +51,8 @@ def parse_packets(raw: bytes) -> list[Packet]:
 
         body = raw[offset + 8 : offset + block_length - 4]
         if block_type == INTERFACE_DESCRIPTION:
+            if len(body) < 2:
+                raise PcapngError("truncated interface description block")
             (link_type,) = struct.unpack_from(endian + "H", body, 0)
             link_types.append(link_type)
         elif block_type == ENHANCED_PACKET:

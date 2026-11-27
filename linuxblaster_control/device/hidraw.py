@@ -57,15 +57,33 @@ class HidrawDevice:
         return cls(os.open(path, os.O_RDWR | os.O_NONBLOCK | os.O_CLOEXEC))
 
     def write_report(self, payload: bytes) -> None:
+        """Send one output report, zero-padded to 64 bytes.
+
+        Output reports go out as USB control transfers, so this can block for
+        up to the USB timeout (about 5 s) even with O_NONBLOCK. If the device
+        was unplugged or stalls it raises OSError (ENODEV, EPIPE, ETIMEDOUT).
+        The future device worker must handle both.
+        """
         if len(payload) > REPORT_SIZE:
             raise ValueError(f"report payload is {len(payload)} bytes, max {REPORT_SIZE}")
         padded = payload + bytes(REPORT_SIZE - len(payload))
-        os.write(self.fd, NO_REPORT_ID + padded)
+        written = os.write(self.fd, NO_REPORT_ID + padded)
+        if written < REPORT_SIZE + 1:
+            raise OSError(f"short write: {written} of {REPORT_SIZE + 1} bytes")
 
     def read_report(self, timeout: float) -> bytes | None:
-        """Next report, or None if nothing arrives within `timeout` seconds."""
-        readable, _, _ = select.select([self.fd], [], [], timeout)
-        if not readable:
+        """Next report, or None if nothing arrives within `timeout` seconds.
+
+        If the device is unplugged, poll reports the fd as ready and
+        os.read raises OSError (EIO or ENODEV); the device worker must treat
+        that as "device gone". A read may in principle return fewer than 64
+        bytes, so callers must not assume the length.
+        """
+        # poll, not select: select breaks for fd numbers >= 1024, which a
+        # long-running GUI process can reach. poll takes milliseconds.
+        poller = select.poll()
+        poller.register(self.fd, select.POLLIN)
+        if not poller.poll(timeout * 1000):
             return None
         return os.read(self.fd, REPORT_SIZE)
 

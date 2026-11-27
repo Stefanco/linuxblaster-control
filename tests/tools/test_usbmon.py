@@ -10,7 +10,9 @@ def raw_packet(
     endpoint=0x04,
     device=3,
     bus=5,
-    flag_setup=b"-",
+    flag_setup=ord("-"),
+    ndesc=0,
+    iso_descriptors=b"",
     status=0,
     setup=bytes(8),
     data=b"",
@@ -22,7 +24,7 @@ def raw_packet(
         endpoint,               # epnum
         device,                 # devnum
         bus,                    # busnum
-        flag_setup[0] if flag_setup else 0,  # flag_setup: 0 means setup present
+        flag_setup,              # flag_setup: 0 means setup present
         0,                      # flag_data
         0,                      # ts_sec
         0,                      # ts_usec
@@ -30,9 +32,9 @@ def raw_packet(
         len(data),              # length
         len(data),              # len_cap
         setup,                  # setup
-        0, 0, 0, 0,             # interval, start_frame, xfer_flags, ndesc
+        0, 0, 0, ndesc,         # interval, start_frame, xfer_flags, ndesc
     )
-    return header + data
+    return header + iso_descriptors + data
 
 
 def test_header_is_64_bytes():
@@ -62,7 +64,7 @@ def test_interrupt_in_complete():
 
 def test_control_submit_keeps_setup_bytes():
     setup = bytes([0x21, 0x09, 0x00, 0x02, 0x04, 0x00, 0x40, 0x00])
-    packet = decode(raw_packet(xfer_type=2, endpoint=0x00, flag_setup=b"\x00", setup=setup))
+    packet = decode(raw_packet(xfer_type=2, endpoint=0x00, flag_setup=0, setup=setup))
     assert packet.transfer == "control"
     assert packet.setup == setup
 
@@ -70,3 +72,10 @@ def test_control_submit_keeps_setup_bytes():
 def test_too_short_is_an_error():
     with pytest.raises(ValueError, match="too short"):
         decode(b"\x00" * 10)
+
+
+def test_iso_packet_skips_descriptors_before_data():
+    descriptors = bytes(16)  # one 16-byte iso descriptor
+    packet = decode(raw_packet(xfer_type=0, ndesc=1, iso_descriptors=descriptors, data=b"\x5a\x06"))
+    assert packet.transfer == "iso"
+    assert packet.data == b"\x5a\x06"
