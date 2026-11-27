@@ -62,3 +62,7 @@ def test_arch_package_version_matches_the_project():
 def test_debian_version_matches_the_project():
     first_line = packaging_text("debian", "changelog").splitlines()[0]
     assert first_line.startswith(f"linuxblaster-control ({VERSION}) ")
+
+
+def test_rpm_version_matches_the_project():
+    assert f"\nVersion:        {VERSION}\n" in packaging_text("rpm", "linuxblaster-control.spec")
