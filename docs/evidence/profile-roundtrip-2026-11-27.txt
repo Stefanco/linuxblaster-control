@@ -1,0 +1,3 @@
+saved 43 settings to /tmp/claude-1000/-home-user-Workspace-fun-linuxblaster-control/300e14a3-d286-46e1-9fee-a6f53f7d5613/scratchpad/live-profile.json
+note: SBX is off, so the effect switches are saved as off (that is what the G6 reports).
+The device already matches the profile.

@@ -518,6 +518,7 @@ def device_state(scout=False, sbx=True):
     state.values["bass"] = 1.0
     state.values["eq_62hz"] = 3.0
     state.values["noise_reduction_level"] = 0.25
+    state.values["surround_distance"] = 100.0  # the device never reports 0 (its range is 10..300)
     return state
 
 
