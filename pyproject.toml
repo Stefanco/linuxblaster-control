@@ -19,4 +19,4 @@ include = ["linuxblaster_control*"]
 testpaths = ["tests"]
 
 [tool.setuptools.package-data]
-linuxblaster_control = ["autoeq/data/*.json.gz", "autoeq/data/README.md"]
+linuxblaster_control = ["autoeq/data/*.json.gz", "autoeq/data/README.md", "ui/icon.svg"]
