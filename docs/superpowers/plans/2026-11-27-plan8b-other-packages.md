@@ -563,3 +563,16 @@ exec "$here/usr/python/bin/python3" -m linuxblaster_control "$@"
 ## Done when
 
 All four `build.sh` scripts build their package from a clean checkout, the package's own build runs the test suite (where the family supports it), and the shared smoke test passes on a fresh container for each.
+
+## Changes after the final review
+
+1. AppImage: the type2 runtime is pinned (release `20251108`, sha256-checked) and passed with `--runtime-file`; before, appimagetool downloaded the moving `continuous` runtime unchecked.
+2. Hidden `linuxblaster-control --self-test` (`linuxblaster_control/self_test.py`): checks icon, AutoEq DB, window and pyalsa without touching the G6; `smoke-test.sh` now calls it, so every package is tested through its real launcher (the Nix wrapper parsing and the AppImage shim are gone).
+3. Autostart uses `$APPIMAGE` only when this Python runs inside that AppImage's `$APPDIR`.
+4. NixOS module: `package` option built from the user's nixpkgs; README uses `git+file://` instead of `path:`.
+5. Build output in `packaging/out/` belongs to the user, not root.
+6. Containers get write access only to `packaging/out/`.
+7. Build-time scripts come from the `git archive HEAD` tarball, not the working tree.
+8. Pinned images: `fedora:45`, a fixed `nixos/nix` tag.
+9. AppImage glibc minimum stated once: 2.34.
+10. `inside.sh`: `pip_install()` function instead of an unquoted multi-word variable.
