@@ -1,0 +1,117 @@
+"""Talk to the G6 one request at a time.
+
+The device sends change notifications whenever a value changes, and they
+can arrive before the answer to a request. Every frame that isn't the
+answer is kept in `notifications`, in arrival order. `traffic` keeps
+every report sent (">") and received ("<") for evidence logs.
+"""
+
+import time
+from collections.abc import Callable
+
+from linuxblaster_control.protocol import commands
+from linuxblaster_control.protocol.frames import Frame, parse_ack, parse_frame
+from linuxblaster_control.protocol.params import (
+    READ_PARAM,
+    Param,
+    parse_values,
+    read_request,
+    write_request,
+)
+
+DRAIN_QUIET_TIME = 0.02
+
+
+class DeviceError(Exception):
+    """The device rejected a request or didn't answer in time."""
+
+
+class Session:
+    def __init__(self, device, timeout: float = 0.5):
+        self.device = device
+        self.timeout = timeout
+        self.notifications: list[Frame] = []
+        self.traffic: list[tuple[str, bytes]] = []
+
+    # --- generic -------------------------------------------------------
+
+    def drain(self) -> None:
+        """Move frames that are already waiting into `notifications`.
+
+        Without this, an old notification for the same parameter could be
+        taken as the answer to the next read.
+        """
+        while (report := self.device.read_report(timeout=DRAIN_QUIET_TIME)) is not None:
+            self._received(report)
+
+    def request(self, request: bytes, is_answer: Callable[[Frame], bool]) -> Frame:
+        """Send `request` and return the first frame for which `is_answer` is true."""
+        self.drain()
+        self.device.write_report(request)
+        self.traffic.append((">", request))
+
+        deadline = time.monotonic() + self.timeout
+        while (remaining := deadline - time.monotonic()) > 0:
+            report = self.device.read_report(timeout=remaining)
+            if report is None:
+                break
+            frame = parse_frame(report)
+            if is_answer(frame):
+                self.traffic.append(("<", report))
+                return frame
+            self._received(report)
+        raise DeviceError(f"no answer to {request.hex(' ')} within {self.timeout} s")
+
+    def write(self, request: bytes) -> None:
+        """Send a write and require an ok ack for it."""
+        command = request[1]
+        frame = self.request(request, lambda f: _is_ack_for(f, command))
+        ack = parse_ack(frame)
+        if not ack.ok:
+            raise DeviceError(f"device rejected {request.hex(' ')}: status {ack.status:02x}")
+
+    # --- typed helpers -------------------------------------------------
+
+    def ping(self) -> None:
+        self.request(commands.ping_request(), commands.is_ping_reply)
+
+    def read_param(self, param: Param) -> float:
+        frame = self.request(read_request(param), lambda f: _reports_param(f, param))
+        return parse_values(frame)[param]
+
+    def write_param(self, param: Param, value: float) -> None:
+        self.write(write_request(param, value))
+
+    def read_status_mask(self) -> int:
+        frame = self.request(commands.status_mask_request(), _has_sub(commands.GLOBAL, commands.GLOBAL_STATUS_MASK))
+        return commands.parse_status_mask(frame)
+
+    def read_output(self) -> int:
+        frame = self.request(commands.output_read_request(), _has_sub(commands.OUTPUT, commands.SUB_READ))
+        return commands.parse_output(frame)
+
+    def read_filter(self) -> int:
+        frame = self.request(commands.filter_read_request(), _has_sub(commands.DAC_FILTER, commands.SUB_READ))
+        return commands.parse_filter(frame)
+
+    # --- internals -----------------------------------------------------
+
+    def _received(self, report: bytes) -> None:
+        self.traffic.append(("<", report))
+        self.notifications.append(parse_frame(report))
+
+
+def _is_ack_for(frame: Frame, command: int) -> bool:
+    ack = parse_ack(frame)
+    return ack is not None and ack.command == command
+
+
+def _reports_param(frame: Frame, param: Param) -> bool:
+    return frame.command == READ_PARAM and param in parse_values(frame)
+
+
+def _has_sub(command: int, sub: int) -> Callable[[Frame], bool]:
+    def matches(frame: Frame) -> bool:
+        return frame.command == command and frame.payload[:1] == bytes([sub])
+
+    return matches
