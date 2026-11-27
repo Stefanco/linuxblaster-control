@@ -6,7 +6,7 @@ disappears, the notifiers are switched off, the mixer is closed, and a timer
 looks for the card again.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # the method `set` would hide the set type in annotations (Python < 3.14)
 
 import logging
 

@@ -14,7 +14,7 @@ Errors: `set()` raises MixerError (device problem) or ValueError (bad input),
 nothing else (KeyError for an unknown key aside).
 """
 
-from __future__ import annotations
+from __future__ import annotations  # the method `set` would hide the set type in annotations (Python < 3.14)
 
 import math
 
