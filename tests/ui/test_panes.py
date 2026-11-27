@@ -111,3 +111,21 @@ def test_sbx_pane_updates_the_eq_hint_when_smart_volume_changes(qtbot):
     values.values["smart_volume"] = 1.0
     pane.show_device(frozenset({"smart_volume"}), values)
     assert not pane.eq_panel.smart_volume_hint.isHidden()
+
+
+def test_reset_asks_and_applies_the_defaults(qtbot):
+    from linuxblaster_control.protocol.defaults import RESET_CHANGES
+
+    controller = FakeController()
+    pane = SbxPane(controller, confirm=lambda text: True)
+    qtbot.addWidget(pane)
+    pane.reset_button.click()
+    assert controller.calls == [("apply_changes", RESET_CHANGES)]
+
+
+def test_reset_can_be_cancelled(qtbot):
+    controller = FakeController()
+    pane = SbxPane(controller, confirm=lambda text: False)
+    qtbot.addWidget(pane)
+    pane.reset_button.click()
+    assert controller.calls == []

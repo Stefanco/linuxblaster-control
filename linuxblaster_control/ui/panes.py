@@ -3,9 +3,10 @@
 from functools import partial
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFrame, QGridLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QMessageBox, QPushButton, QVBoxLayout, QWidget
 
 from linuxblaster_control.autoeq.fit import BAND_KEYS
+from linuxblaster_control.protocol.defaults import RESET_CHANGES
 from linuxblaster_control.protocol.features import DAC_FILTER, OUTPUT
 from linuxblaster_control.ui.availability import Availability
 from linuxblaster_control.ui.controller import DIRECT_MODE_ON
@@ -27,6 +28,17 @@ EQ_KEYS = frozenset({"eq", "eq_preamp", *BAND_KEYS})
 EQ_PANEL_KEYS = EQ_KEYS | {"smart_volume"}
 MONITOR_KEYS = ["monitor_line_in", "monitor_mic", "monitor_spdif"]
 RECORD_KEYS = ["record_line_in", "record_mic", "record_spdif", "record_what_u_hear"]
+
+
+RESET_QUESTION = (
+    "Reset all SBX effects, the equalizer and noise reduction to the G6's own defaults?\n"
+    "The output, DAC filter, mixer and Direct Mode stay as they are."
+)
+
+
+def _confirm_with_a_dialog(parent, text: str) -> bool:
+    answer = QMessageBox.question(parent, "Reset All", text)
+    return answer == QMessageBox.StandardButton.Yes
 
 
 def _heading(text: str) -> QLabel:
@@ -109,11 +121,18 @@ class SettingsPane(QWidget):
 
 
 class SbxPane(SettingsPane):
-    def __init__(self, controller):
+    def __init__(self, controller, confirm=None):
         super().__init__("SBX effects and equalizer", controller)
         self.sbx = SwitchButton("SBX")
         self.sbx.value_chosen.connect(lambda value: controller.set_sbx(value >= 0.5))
-        self.add_widget(self.sbx)
+        self._confirm = confirm or (lambda text: _confirm_with_a_dialog(self, text))
+        self.reset_button = QPushButton("Reset All")
+        self.reset_button.clicked.connect(self._reset_all)
+        header = QHBoxLayout()
+        header.addWidget(self.sbx)
+        header.addStretch(1)
+        header.addWidget(self.reset_button)
+        self._layout.addLayout(header)
         self.eq_panel = EqPanel(controller)
         self.eq_panel.message.connect(controller.message.emit)
         self.add_widget(self.eq_panel)
@@ -126,6 +145,10 @@ class SbxPane(SettingsPane):
             grid.addWidget(card, index // 3, index % 3)
         self._layout.addLayout(grid)
         self.finish()
+
+    def _reset_all(self) -> None:
+        if self._confirm(RESET_QUESTION):
+            self._controller.apply_changes(RESET_CHANGES)
 
     def show_device(self, keys, state) -> None:
         super().show_device(keys, state)
