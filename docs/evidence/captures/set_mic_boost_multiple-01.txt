@@ -1,0 +1,28 @@
+== set_mic_boost_multiple-01.pcapng
+devices:
+  3:9  23 packets  endpoints 0x00 0x80
+packets with data or setup:
+    0 S IN  control   3:9 ep=0x80 setup=80 06 00 01 00 00 12 00 len=0: (empty)
+    1 S IN  control   3:9 ep=0x80 setup=80 06 00 02 00 00 09 00 len=0: (empty)
+    2 S IN  control   3:9 ep=0x80 setup=80 06 00 02 00 00 69 02 len=0: (empty)
+    3 S OUT control   3:9 ep=0x00 setup=21 09 00 02 04 00 40 00 len=64: 5a 3c 04 00 00 02 0a (+57 zeros)
+    4 S OUT control   3:9 ep=0x00 setup=21 09 00 02 04 00 40 00 len=64: 5a 3c 02 01 (+60 zeros)
+    5 S OUT control   3:9 ep=0x00 setup=21 09 00 02 04 00 40 00 len=64: 5a 3c 02 01 (+60 zeros)
+    6 S OUT control   3:9 ep=0x00 setup=21 09 00 02 04 00 40 00 len=64: 5a 3c 02 01 (+60 zeros)
+    7 S OUT control   3:9 ep=0x00 setup=21 09 00 02 04 00 40 00 len=64: 5a 3c 02 01 (+60 zeros)
+    8 S OUT control   3:9 ep=0x00 setup=21 09 00 02 04 00 40 00 len=64: 5a 3c 04 00 00 02 0a (+57 zeros)
+    9 S OUT control   3:9 ep=0x00 setup=21 09 00 02 04 00 40 00 len=64: 5a 3c 02 01 (+60 zeros)
+   10 S OUT control   3:9 ep=0x00 setup=21 09 00 02 04 00 40 00 len=64: 5a 3c 02 01 (+60 zeros)
+   11 S OUT control   3:9 ep=0x00 setup=21 09 00 02 04 00 40 00 len=64: 5a 3c 02 01 (+60 zeros)
+   12 S OUT control   3:9 ep=0x00 setup=21 09 00 02 04 00 40 00 len=64: 5a 3c 02 01 (+60 zeros)
+   13 S OUT control   3:9 ep=0x00 setup=21 09 00 02 04 00 40 00 len=64: 5a 3c 04 00 00 02 14 (+57 zeros)
+   14 S OUT control   3:9 ep=0x00 setup=21 09 00 02 04 00 40 00 len=64: 5a 3c 02 01 (+60 zeros)
+   15 S OUT control   3:9 ep=0x00 setup=21 09 00 02 04 00 40 00 len=64: 5a 3c 02 01 (+60 zeros)
+   16 S OUT control   3:9 ep=0x00 setup=21 09 00 02 04 00 40 00 len=64: 5a 3c 02 01 (+60 zeros)
+   17 S OUT control   3:9 ep=0x00 setup=21 09 00 02 04 00 40 00 len=64: 5a 3c 02 01 (+60 zeros)
+   18 S OUT control   3:9 ep=0x00 setup=21 09 00 02 04 00 40 00 len=64: 5a 3c 04 00 00 02 14 (+57 zeros)
+   19 S OUT control   3:9 ep=0x00 setup=21 09 00 02 04 00 40 00 len=64: 5a 3c 02 01 (+60 zeros)
+   20 S OUT control   3:9 ep=0x00 setup=21 09 00 02 04 00 40 00 len=64: 5a 3c 02 01 (+60 zeros)
+   21 S OUT control   3:9 ep=0x00 setup=21 09 00 02 04 00 40 00 len=64: 5a 3c 02 01 (+60 zeros)
+   22 S OUT control   3:9 ep=0x00 setup=21 09 00 02 04 00 40 00 len=64: 5a 3c 02 01 (+60 zeros)
+

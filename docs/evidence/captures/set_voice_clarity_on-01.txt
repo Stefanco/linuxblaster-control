@@ -1,0 +1,10 @@
+== set_voice_clarity_on-01.pcapng
+devices:
+  3:9  5 packets  endpoints 0x00 0x80
+packets with data or setup:
+    0 S IN  control   3:9 ep=0x80 setup=80 06 00 01 00 00 12 00 len=0: (empty)
+    1 S IN  control   3:9 ep=0x80 setup=80 06 00 02 00 00 09 00 len=0: (empty)
+    2 S IN  control   3:9 ep=0x80 setup=80 06 00 02 00 00 69 02 len=0: (empty)
+    3 S OUT control   3:9 ep=0x00 setup=21 09 00 02 04 00 40 00 len=64: 5a 12 07 01 95 04 00 00 80 3f (+54 zeros)
+    4 S OUT control   3:9 ep=0x00 setup=21 09 00 02 04 00 40 00 len=64: 5a 11 03 01 95 04 (+58 zeros)
+

@@ -1,0 +1,11 @@
+== set_mic_monitoring_on-01.pcapng
+devices:
+  3:9  6 packets  endpoints 0x00 0x80
+packets with data or setup:
+    0 S IN  control   3:9 ep=0x80 setup=80 06 00 01 00 00 12 00 len=0: (empty)
+    1 S IN  control   3:9 ep=0x80 setup=80 06 00 02 00 00 09 00 len=0: (empty)
+    2 S IN  control   3:9 ep=0x80 setup=80 06 00 02 00 00 69 02 len=0: (empty)
+    3 S OUT control   3:9 ep=0x00 setup=21 01 00 01 00 0a 01 00 len=1: (1 zeros)
+    4 S IN  control   3:9 ep=0x80 setup=a1 01 01 02 00 0a 02 00 len=0: (empty)
+    5 S IN  control   3:9 ep=0x80 setup=a1 01 02 02 00 0a 02 00 len=0: (empty)
+

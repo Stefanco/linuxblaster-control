@@ -1,0 +1,90 @@
+== set_mic_monitoring_volume-multiple-01.pcapng
+devices:
+  3:9  85 packets  endpoints 0x00 0x80
+packets with data or setup:
+    0 S IN  control   3:9 ep=0x80 setup=80 06 00 01 00 00 12 00 len=0: (empty)
+    1 S IN  control   3:9 ep=0x80 setup=80 06 00 02 00 00 09 00 len=0: (empty)
+    2 S IN  control   3:9 ep=0x80 setup=80 06 00 02 00 00 69 02 len=0: (empty)
+    3 S OUT control   3:9 ep=0x00 setup=21 01 01 02 00 0a 02 00 len=2: 20 (+1 zeros)
+    4 S OUT control   3:9 ep=0x00 setup=21 01 02 02 00 0a 02 00 len=2: 20 (+1 zeros)
+    5 S IN  control   3:9 ep=0x80 setup=a1 01 01 02 00 0a 02 00 len=0: (empty)
+    6 S IN  control   3:9 ep=0x80 setup=a1 01 02 02 00 0a 02 00 len=0: (empty)
+    7 S IN  control   3:9 ep=0x80 setup=a1 01 01 02 00 0a 02 00 len=0: (empty)
+    8 S IN  control   3:9 ep=0x80 setup=a1 01 02 02 00 0a 02 00 len=0: (empty)
+    9 S OUT control   3:9 ep=0x00 setup=21 01 01 02 00 0a 02 00 len=2: 5d (+1 zeros)
+   10 S OUT control   3:9 ep=0x00 setup=21 01 02 02 00 0a 02 00 len=2: 5d (+1 zeros)
+   11 S IN  control   3:9 ep=0x80 setup=a1 01 01 02 00 0a 02 00 len=0: (empty)
+   12 S OUT control   3:9 ep=0x00 setup=21 01 01 02 00 0a 02 00 len=2: 5d (+1 zeros)
+   13 S IN  control   3:9 ep=0x80 setup=a1 01 02 02 00 0a 02 00 len=0: (empty)
+   14 S OUT control   3:9 ep=0x00 setup=21 01 02 02 00 0a 02 00 len=2: 5d (+1 zeros)
+   15 S OUT control   3:9 ep=0x00 setup=21 01 01 02 00 0a 02 00 len=2: 98 (+1 zeros)
+   16 S OUT control   3:9 ep=0x00 setup=21 01 02 02 00 0a 02 00 len=2: 98 (+1 zeros)
+   17 S IN  control   3:9 ep=0x80 setup=a1 01 01 02 00 0a 02 00 len=0: (empty)
+   18 S IN  control   3:9 ep=0x80 setup=a1 01 02 02 00 0a 02 00 len=0: (empty)
+   19 S IN  control   3:9 ep=0x80 setup=a1 01 01 02 00 0a 02 00 len=0: (empty)
+   20 S IN  control   3:9 ep=0x80 setup=a1 01 02 02 00 0a 02 00 len=0: (empty)
+   21 S OUT control   3:9 ep=0x00 setup=21 01 01 02 00 0a 02 00 len=2: 98 (+1 zeros)
+   22 S OUT control   3:9 ep=0x00 setup=21 01 02 02 00 0a 02 00 len=2: 98 (+1 zeros)
+   23 S IN  control   3:9 ep=0x80 setup=a1 01 01 02 00 0a 02 00 len=0: (empty)
+   24 S IN  control   3:9 ep=0x80 setup=a1 01 02 02 00 0a 02 00 len=0: (empty)
+   25 S OUT control   3:9 ep=0x00 setup=21 01 01 02 00 0a 02 00 len=2: d2 (+1 zeros)
+   26 S IN  control   3:9 ep=0x80 setup=a1 01 01 02 00 0a 02 00 len=0: (empty)
+   27 S OUT control   3:9 ep=0x00 setup=21 01 02 02 00 0a 02 00 len=2: d2 (+1 zeros)
+   28 S IN  control   3:9 ep=0x80 setup=a1 01 02 02 00 0a 02 00 len=0: (empty)
+   29 S OUT control   3:9 ep=0x00 setup=21 01 01 02 00 0a 02 00 len=2: 0a 01
+   30 S IN  control   3:9 ep=0x80 setup=a1 01 01 02 00 0a 02 00 len=0: (empty)
+   31 S OUT control   3:9 ep=0x00 setup=21 01 02 02 00 0a 02 00 len=2: 0a 01
+   32 S IN  control   3:9 ep=0x80 setup=a1 01 02 02 00 0a 02 00 len=0: (empty)
+   33 S IN  control   3:9 ep=0x80 setup=a1 01 01 02 00 0a 02 00 len=0: (empty)
+   34 S IN  control   3:9 ep=0x80 setup=a1 01 02 02 00 0a 02 00 len=0: (empty)
+   35 S IN  control   3:9 ep=0x80 setup=a1 01 01 02 00 0a 02 00 len=0: (empty)
+   36 S IN  control   3:9 ep=0x80 setup=a1 01 02 02 00 0a 02 00 len=0: (empty)
+   37 S OUT control   3:9 ep=0x00 setup=21 01 01 02 00 0a 02 00 len=2: 0a 01
+   38 S OUT control   3:9 ep=0x00 setup=21 01 02 02 00 0a 02 00 len=2: 0a 01
+   39 S OUT control   3:9 ep=0x00 setup=21 01 01 02 00 0a 02 00 len=2: 41 01
+   40 S OUT control   3:9 ep=0x00 setup=21 01 02 02 00 0a 02 00 len=2: 41 01
+   41 S IN  control   3:9 ep=0x80 setup=a1 01 01 02 00 0a 02 00 len=0: (empty)
+   42 S IN  control   3:9 ep=0x80 setup=a1 01 02 02 00 0a 02 00 len=0: (empty)
+   43 S OUT control   3:9 ep=0x00 setup=21 01 01 02 00 0a 02 00 len=2: 77 01
+   44 S IN  control   3:9 ep=0x80 setup=a1 01 01 02 00 0a 02 00 len=0: (empty)
+   45 S OUT control   3:9 ep=0x00 setup=21 01 02 02 00 0a 02 00 len=2: 77 01
+   46 S IN  control   3:9 ep=0x80 setup=a1 01 02 02 00 0a 02 00 len=0: (empty)
+   47 S IN  control   3:9 ep=0x80 setup=a1 01 01 02 00 0a 02 00 len=0: (empty)
+   48 S OUT control   3:9 ep=0x00 setup=21 01 01 02 00 0a 02 00 len=2: 77 01
+   49 S OUT control   3:9 ep=0x00 setup=21 01 02 02 00 0a 02 00 len=2: 77 01
+   50 S IN  control   3:9 ep=0x80 setup=a1 01 02 02 00 0a 02 00 len=0: (empty)
+   51 S IN  control   3:9 ep=0x80 setup=a1 01 01 02 00 0a 02 00 len=0: (empty)
+   52 S OUT control   3:9 ep=0x00 setup=21 01 01 02 00 0a 02 00 len=2: ab 01
+   53 S OUT control   3:9 ep=0x00 setup=21 01 02 02 00 0a 02 00 len=2: ab 01
+   54 S IN  control   3:9 ep=0x80 setup=a1 01 02 02 00 0a 02 00 len=0: (empty)
+   55 S IN  control   3:9 ep=0x80 setup=a1 01 01 02 00 0a 02 00 len=0: (empty)
+   56 S OUT control   3:9 ep=0x00 setup=21 01 01 02 00 0a 02 00 len=2: de 01
+   57 S OUT control   3:9 ep=0x00 setup=21 01 02 02 00 0a 02 00 len=2: de 01
+   58 S IN  control   3:9 ep=0x80 setup=a1 01 02 02 00 0a 02 00 len=0: (empty)
+   59 S IN  control   3:9 ep=0x80 setup=a1 01 01 02 00 0a 02 00 len=0: (empty)
+   60 S OUT control   3:9 ep=0x00 setup=21 01 01 02 00 0a 02 00 len=2: 10 02
+   61 S OUT control   3:9 ep=0x00 setup=21 01 02 02 00 0a 02 00 len=2: 10 02
+   62 S IN  control   3:9 ep=0x80 setup=a1 01 02 02 00 0a 02 00 len=0: (empty)
+   63 S OUT control   3:9 ep=0x00 setup=21 01 01 02 00 0a 02 00 len=2: 41 02
+   64 S IN  control   3:9 ep=0x80 setup=a1 01 01 02 00 0a 02 00 len=0: (empty)
+   65 S IN  control   3:9 ep=0x80 setup=a1 01 02 02 00 0a 02 00 len=0: (empty)
+   66 S OUT control   3:9 ep=0x00 setup=21 01 02 02 00 0a 02 00 len=2: 41 02
+   67 S IN  control   3:9 ep=0x80 setup=a1 01 01 02 00 0a 02 00 len=0: (empty)
+   68 S OUT control   3:9 ep=0x00 setup=21 01 01 02 00 0a 02 00 len=2: 71 02
+   69 S OUT control   3:9 ep=0x00 setup=21 01 02 02 00 0a 02 00 len=2: 71 02
+   70 S IN  control   3:9 ep=0x80 setup=a1 01 02 02 00 0a 02 00 len=0: (empty)
+   71 S IN  control   3:9 ep=0x80 setup=a1 01 01 02 00 0a 02 00 len=0: (empty)
+   72 S IN  control   3:9 ep=0x80 setup=a1 01 02 02 00 0a 02 00 len=0: (empty)
+   73 S IN  control   3:9 ep=0x80 setup=a1 01 01 02 00 0a 02 00 len=0: (empty)
+   74 S IN  control   3:9 ep=0x80 setup=a1 01 02 02 00 0a 02 00 len=0: (empty)
+   75 S OUT control   3:9 ep=0x00 setup=21 01 01 02 00 0a 02 00 len=2: 71 02
+   76 S OUT control   3:9 ep=0x00 setup=21 01 02 02 00 0a 02 00 len=2: 71 02
+   77 S IN  control   3:9 ep=0x80 setup=a1 01 01 02 00 0a 02 00 len=0: (empty)
+   78 S IN  control   3:9 ep=0x80 setup=a1 01 02 02 00 0a 02 00 len=0: (empty)
+   79 S IN  control   3:9 ep=0x80 setup=a1 01 01 02 00 0a 02 00 len=0: (empty)
+   80 S IN  control   3:9 ep=0x80 setup=a1 01 02 02 00 0a 02 00 len=0: (empty)
+   81 S IN  control   3:9 ep=0x80 setup=a1 01 01 02 00 0a 02 00 len=0: (empty)
+   82 S IN  control   3:9 ep=0x80 setup=a1 01 02 02 00 0a 02 00 len=0: (empty)
+   83 S IN  control   3:9 ep=0x80 setup=a1 01 01 02 00 0a 02 00 len=0: (empty)
+   84 S IN  control   3:9 ep=0x80 setup=a1 01 02 02 00 0a 02 00 len=0: (empty)
+
