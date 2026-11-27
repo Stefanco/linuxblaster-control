@@ -26,9 +26,15 @@ def test_mixer_changes_only_list_what_differs():
 
 
 def test_scout_note():
-    assert scout_note(Profile({"scout": True}, ()), state(scout=False))
-    assert scout_note(Profile({"scout": False}, ()), state(scout=False)) is None
-    assert scout_note(Profile({}, ()), state(scout=True)) is None
+    assert scout_note(Profile({"scout": True}, ()), state(scout=False), {})
+    assert scout_note(Profile({"scout": False}, ()), state(scout=False), {}) is None
+    assert scout_note(Profile({}, ()), state(scout=True), {}) is None
+
+
+def test_no_scout_note_when_switching_sbx_on_ends_scout():
+    profile = Profile({"sbx": True, "scout": False}, ())
+    assert scout_note(profile, state(scout=True), {"sbx": True}) is None
+    assert scout_note(profile, state(scout=True), {})  # SBX not written: Scout stays on
 
 
 def test_everything_is_written_while_the_reads_are_not_the_users_values():

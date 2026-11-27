@@ -32,9 +32,11 @@ def mixer_changes(profile: Profile, mixer_values: dict) -> dict:
     return differences(Profile(wanted, ()), Profile(current, ()))
 
 
-def scout_note(profile: Profile, state: DeviceState) -> str | None:
+def scout_note(profile: Profile, state: DeviceState, changes: dict) -> str | None:
     if "scout" not in profile.values or state.status is None or profile.values["scout"] == state.status.scout:
         return None
+    if changes.get("sbx") is True and not profile.values["scout"]:
+        return None  # switching SBX on switches Scout off (verified), so nothing is left to do by hand
     wanted = "on" if profile.values["scout"] else "off"
     return f"The profile has Scout Mode {wanted}: press the Scout button on the G6 (it can't be set by software)."
 

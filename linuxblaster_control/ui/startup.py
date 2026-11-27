@@ -33,7 +33,7 @@ class StartupProfile:
         self._device_done = True
         changes = device_changes(self._profile, state)
         messages = [self._summary(changes)]
-        note = scout_note(self._profile, state)
+        note = scout_note(self._profile, state, changes)
         if note:
             messages.append(note)
         if changes:
