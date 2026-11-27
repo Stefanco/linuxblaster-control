@@ -1,3 +1,4 @@
+import logging
 import math
 import time
 
@@ -5,7 +6,8 @@ import pytest
 
 from linuxblaster_control.device.connection import connect
 from linuxblaster_control.device.state import Connection
-from linuxblaster_control.device.worker import REFRESH, ConnectionChanged, DeviceWorker, StateChanged, WriteFailed
+from linuxblaster_control.device.requests import REFRESH
+from linuxblaster_control.device.worker import ConnectionChanged, DeviceWorker, StateChanged, WriteFailed
 from linuxblaster_control.protocol import commands
 from linuxblaster_control.protocol.features import FEATURES
 from linuxblaster_control.protocol.params import READ_PARAM, WRITE_PARAM, Param
@@ -322,10 +324,12 @@ def test_plain_write_does_not_read_everything_again(worker, fake):
     assert len(param_reads(fake, since=sent_before)) == 1
 
 
-def test_requests_after_close_raise(worker):
+def test_requests_after_close_are_ignored_with_a_warning(worker, fake, caplog):
     worker.close()
-    with pytest.raises(RuntimeError, match="worker is stopped"):
-        worker.set_feature("bass", 1.0)
+    with caplog.at_level(logging.WARNING):
+        worker.set_feature("bass", 1.0)  # must not raise: a UI slot may fire during shutdown
+    assert "ignored" in caplog.text
+    assert param_writes(fake, BASS) == []
 
 
 def test_a_full_wake_pipe_does_not_block(worker):

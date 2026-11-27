@@ -5,40 +5,32 @@ UI) call the request methods, which only queue the request and wake the
 worker. Results come back as events through `on_event`, which is called on
 the worker thread. If it raises, the worker logs the error and connects
 again; it does not stop.
+
+What a request does is in requests.py, how the state is read in reads.py,
+and how the queue wakes the thread in request_queue.py.
 """
 
 import logging
-import os
 import select
 import threading
 import time
-from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from linuxblaster_control.device.connection import (
-    Connected,
-    apply_notifications,
-    connect,
-    read_all,
-    update_dac_filter,
-    update_feature,
-    update_output,
-    update_status,
-)
+from linuxblaster_control.device import requests
+from linuxblaster_control.device.connection import Connected, connect
+from linuxblaster_control.device.reads import apply_notifications, read_all, sbx_or_scout_changed
+from linuxblaster_control.device.request_queue import RequestQueue
+from linuxblaster_control.device.requests import REFRESH
 from linuxblaster_control.device.session import DeviceError
 from linuxblaster_control.device.state import Connection, DeviceState
-from linuxblaster_control.protocol import commands
-from linuxblaster_control.protocol.features import CHOICES, DAC_FILTER, FEATURES, OUTPUT
-from linuxblaster_control.protocol.rules import SBX, GlobalStatus
+from linuxblaster_control.protocol.features import CHOICES, FEATURES
+from linuxblaster_control.protocol.rules import SBX
 
 log = logging.getLogger(__name__)
 
 RETRY_INTERVAL = 2.0  # seconds between connection attempts
 STOP_TIMEOUT = 5.0  # seconds stop() waits for the thread
-REFRESH = "refresh"  # request key: read everything again
-# Requests that read everything anyway, so they need no extra full read.
-FULL_READ_REQUESTS = {REFRESH, OUTPUT.key}
 
 
 @dataclass(frozen=True)
@@ -79,11 +71,7 @@ class DeviceWorker:
         self._state = DeviceState()
         self._reported_connection: Connection | None = None
         self._link: Connected | None = None
-        self._pending: OrderedDict[str, float | None] = OrderedDict()
-        self._lock = threading.Lock()  # guards _pending and the wake-up pipe
-        self._wake_read, self._wake_write = os.pipe()
-        os.set_blocking(self._wake_read, False)
-        os.set_blocking(self._wake_write, False)
+        self._requests = RequestQueue()
         self._stopping = False
         self._thread: threading.Thread | None = None
 
@@ -105,21 +93,11 @@ class DeviceWorker:
         self._queue(REFRESH, None)
 
     def _queue(self, key: str, value: float | None) -> None:
-        with self._lock:
-            if self._stopping or self._wake_write < 0:
-                raise RuntimeError("worker is stopped")
-            # The newest value wins: a dragged slider sends many values,
-            # only the last one matters.
-            self._pending.pop(key, None)
-            self._pending[key] = value
-            self._wake()
-
-    def _wake(self) -> None:
-        """Wake the thread. Call with the lock held, so close() can't close the pipe meanwhile."""
-        try:
-            os.write(self._wake_write, b"x")
-        except BlockingIOError:
-            pass  # the pipe is full, which already means "wake up"
+        if self._stopping:
+            # The thread is on its way out and would never run it.
+            log.warning("request %r ignored: the worker is stopping", key)
+            return
+        self._requests.put(key, value)
 
     # --- the thread ---------------------------------------------------------
 
@@ -129,10 +107,8 @@ class DeviceWorker:
 
     def stop(self) -> None:
         """Stop the thread and release everything. Safe to call more than once."""
-        with self._lock:
-            self._stopping = True
-            if self._wake_write >= 0:
-                self._wake()
+        self._stopping = True
+        self._requests.wake()
         if self._thread is not None:
             self._thread.join(timeout=STOP_TIMEOUT)
             if self._thread.is_alive():
@@ -145,11 +121,7 @@ class DeviceWorker:
     def close(self) -> None:
         """Release the device and the wake-up pipe. Only while the thread isn't running (tests call it)."""
         self._close_device()
-        with self._lock:
-            if self._wake_read >= 0:
-                os.close(self._wake_read)
-                os.close(self._wake_write)
-                self._wake_read = self._wake_write = -1
+        self._requests.close()
 
     def _run(self) -> None:
         try:
@@ -187,8 +159,8 @@ class DeviceWorker:
     def _wait_while_disconnected(self, timeout: float | None) -> None:
         # Wake up for a request (to fail it at once) or when the next attempt is due.
         until_retry = max(0.0, self._last_attempt + self._retry_interval - time.monotonic())
-        self._wait([self._wake_read], until_retry if timeout is None else min(timeout, until_retry))
-        self._drain_wake()
+        self._wait([self._requests.wake_fd], until_retry if timeout is None else min(timeout, until_retry))
+        self._requests.drain_wake()
         self._fail_pending("not connected")
 
     def _try_connect(self) -> None:
@@ -210,18 +182,24 @@ class DeviceWorker:
         self._emit_state(changed)
 
     def _step_connected(self, timeout: float | None) -> None:
+        # How errors end up:
+        #   OSError                         -> the device is gone: NOT_FOUND
+        #                                      (hidraw reports an unplugged device as an I/O error)
+        #   DeviceError, ping not answered  -> NOT_ANSWERING (raised as NotAnswering)
+        #   DeviceError, ping answered      -> keep the connection and go on
+        # The ping runs inside _work(), so an OSError during the ping is caught
+        # here as well and still means NOT_FOUND.
         try:
-            self._talk(timeout)
+            self._work(timeout)
         except NotAnswering:
             self._give_up(Connection.NOT_ANSWERING, "not answering")
         except OSError:
-            # hidraw reports an unplugged device as an I/O error.
             self._give_up(Connection.NOT_FOUND, "disconnected")
 
-    def _talk(self, timeout: float | None) -> None:
+    def _work(self, timeout: float | None) -> None:
         try:
-            self._wait([self._link.device.fd, self._wake_read], timeout)
-            self._drain_wake()
+            self._wait([self._link.device.fd, self._requests.wake_fd], timeout)
+            self._requests.drain_wake()
             self._run_pending()
             self._handle_notifications()
         except DeviceError:
@@ -231,9 +209,7 @@ class DeviceWorker:
     # --- requests -------------------------------------------------------------
 
     def _run_pending(self) -> None:
-        with self._lock:
-            batch = list(self._pending.items())
-            self._pending.clear()
+        batch = self._requests.take_all()
         try:
             while batch and not self._stopping:
                 key, value = batch.pop(0)
@@ -241,59 +217,30 @@ class DeviceWorker:
         finally:
             # If something went wrong, what wasn't sent goes back in the queue:
             # the error handler fails it, or the next round sends it.
-            self._requeue(batch)
+            self._requests.put_back(batch)
 
     def _run_request(self, key: str, value: float | None) -> None:
         # Always report the written key, so the UI shows the device's value
         # again even if it didn't change (e.g. after a failed write).
-        changed = _state_keys(key)
+        changed = requests.state_keys(key)
         status_before = self._state.status
         try:
             self._perform_or_read_back(key, value, changed)
-            if key not in FULL_READ_REQUESTS and _sbx_or_scout_changed(status_before, self._state.status):
+            if requests.needs_full_read(key, status_before, self._state.status):
                 read_all(self._link.session, self._state, changed)
         finally:
             # Also when a read failed midway: the state already holds what was read.
             self._emit_state(changed)
 
     def _perform_or_read_back(self, key: str, value: float | None, changed: set[str]) -> None:
+        session = self._link.session
         try:
-            self._perform(key, value, changed)
+            requests.perform(session, self._state, key, value, changed)
         except DeviceError as error:
             # Rejected or timed out. If the device still answers, show what it has.
             self._send_failures([key], str(error))
             self._check_answering()
-            self._read_back(key, changed)
-
-    def _perform(self, key: str, value: float | None, changed: set[str]) -> None:
-        session = self._link.session
-        if key == REFRESH:
-            read_all(session, self._state, changed)
-        elif key == SBX:
-            session.write(commands.sbx_master_request(value >= 0.5))
-            update_status(session, self._state, changed)
-        elif key == OUTPUT.key:
-            session.write(commands.output_write_request(int(value)))
-            # The device keeps separate settings per output: read everything again.
-            read_all(session, self._state, changed)
-        elif key == DAC_FILTER.key:
-            session.write(commands.filter_write_request(int(value)))
-            update_dac_filter(session, self._state, changed)
-        else:
-            session.write_param(FEATURES[key].param, value)
-            update_feature(session, self._state, key, changed)
-
-    def _read_back(self, key: str, changed: set[str]) -> None:
-        """After a failed write: show what the device actually has."""
-        session = self._link.session
-        if key == SBX:
-            update_status(session, self._state, changed)
-        elif key == OUTPUT.key:
-            update_output(session, self._state, changed)
-        elif key == DAC_FILTER.key:
-            update_dac_filter(session, self._state, changed)
-        elif key in FEATURES:
-            update_feature(session, self._state, key, changed)
+            requests.read_back(session, self._state, key, changed)
 
     def _handle_notifications(self) -> None:
         session = self._link.session
@@ -304,7 +251,7 @@ class DeviceWorker:
             apply_notifications(session, self._state, changed)
             # Output switched on the device: the other output has its own settings.
             # SBX or Scout switched: the effect values read differently now.
-            if "output" in changed or _sbx_or_scout_changed(status_before, self._state.status):
+            if "output" in changed or sbx_or_scout_changed(status_before, self._state.status):
                 read_all(session, self._state, changed)
         finally:
             self._emit_state(changed)
@@ -323,22 +270,8 @@ class DeviceWorker:
         self._drop_connection(connection)
         self._fail_pending(message)
 
-    def _requeue(self, requests: list[tuple[str, float | None]]) -> None:
-        """Put requests back at the front of the queue. A newer request for the same key wins."""
-        if not requests:
-            return
-        with self._lock:
-            newer = self._pending
-            self._pending = OrderedDict((key, value) for key, value in requests if key not in newer)
-            self._pending.update(newer)
-            # This round already emptied the wake-up pipe; refill it so the next round doesn't sleep.
-            self._wake()
-
     def _fail_pending(self, message: str) -> None:
-        with self._lock:
-            keys = list(self._pending)
-            self._pending.clear()
-        self._send_failures(keys, message)
+        self._send_failures(self._requests.clear(), message)
 
     def _send_failures(self, keys: list[str], message: str) -> None:
         for key in keys:
@@ -374,26 +307,3 @@ class DeviceWorker:
         for fd in fds:
             poller.register(fd, select.POLLIN)
         poller.poll(None if timeout is None else timeout * 1000)
-
-    def _drain_wake(self) -> None:
-        try:
-            while os.read(self._wake_read, 64):
-                pass
-        except BlockingIOError:
-            pass
-
-
-def _state_keys(request_key: str) -> set[str]:
-    """The state names a request writes."""
-    if request_key == REFRESH:
-        return set()
-    if request_key == SBX:
-        return {"status"}
-    return {request_key}
-
-
-def _sbx_or_scout_changed(before: GlobalStatus | None, after: GlobalStatus | None) -> bool:
-    """Whether reads of the effect values now mean something else (see DeviceState.values)."""
-    if before is None or after is None:
-        return False
-    return before.sbx != after.sbx or before.scout != after.scout

@@ -1,8 +1,6 @@
 import logging
 import threading
 
-import pytest
-
 from linuxblaster_control.device import worker as worker_module
 from linuxblaster_control.device.connection import connect
 from linuxblaster_control.device.state import Connection
@@ -62,7 +60,7 @@ def test_thread_survives_an_exception_in_on_event(caplog):
         worker.stop()
 
 
-def test_stop_closes_the_device_and_is_safe_twice():
+def test_stop_closes_the_device_and_is_safe_twice(caplog):
     fake = FakeG6()
     connected = threading.Event()
     worker = DeviceWorker(
@@ -74,8 +72,9 @@ def test_stop_closes_the_device_and_is_safe_twice():
     worker.stop()
     worker.stop()
     assert fake.closed
-    with pytest.raises(RuntimeError, match="worker is stopped"):
-        worker.refresh()
+    with caplog.at_level(logging.WARNING):
+        worker.refresh()  # ignored, not raised
+    assert "ignored" in caplog.text
 
 
 def test_stop_leaves_the_wake_pipe_open_while_the_thread_hangs(monkeypatch, caplog):
@@ -95,7 +94,7 @@ def test_stop_leaves_the_wake_pipe_open_while_the_thread_hangs(monkeypatch, capl
     with caplog.at_level(logging.WARNING):
         worker.stop()
     assert "did not stop" in caplog.text
-    assert worker._wake_read >= 0  # still open: the thread may still use it
+    assert worker._requests.wake_fd >= 0  # still open: the thread may still use it
     release.set()
     worker.stop()
-    assert worker._wake_read < 0
+    assert worker._requests.wake_fd < 0
