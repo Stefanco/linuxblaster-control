@@ -995,6 +995,8 @@ git commit -m "feat(tools): read-only parameter dump and shared device opening"
 
 ### Task 6: Write targets and `verify_feature`
 
+Revised after code review: see commit 7485aca; the code above is the pre-review version.
+
 **Files:**
 - Create: `linuxblaster_control/tools/write_targets.py`
 - Create: `linuxblaster_control/tools/verify_feature.py`
@@ -1261,7 +1263,7 @@ if __name__ == "__main__":
 - [ ] **Step 5: Run the tests**
 
 Run: `.venv/bin/pytest -q`
-Expected: 93 passed
+Expected: 123 passed
 
 - [ ] **Step 6: Check the CLI without hardware**
 
@@ -1372,7 +1374,7 @@ Then add a section `## Claims from the spec (§4.6)` with one row per claim 1–
 - [ ] **Step 5: Run the full test suite**
 
 Run: `.venv/bin/pytest -q`
-Expected: 93 passed
+Expected: 123 passed
 
 - [ ] **Step 6: Commit**
 
@@ -1385,7 +1387,7 @@ git commit -m "docs: live write tests and claim results"
 
 ## Done when
 
-- `.venv/bin/pytest` passes (93 tests).
+- `.venv/bin/pytest` passes (123 tests).
 - `docs/protocol.md` has the parameter dump, write-test results and a claims table.
 - Every write test restored its original value (or the mismatch is documented).
 - Plan 3 can build the feature table from `docs/protocol.md` alone.
