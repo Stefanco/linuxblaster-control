@@ -21,10 +21,21 @@ def test_scout_disables_with_a_note():
     assert not availability.effects and "Scout button" in availability.note
 
 
+def test_scout_keeps_the_sbx_switch_usable():
+    # SBX on clears Scout (docs/protocol.md), so the switch is the way out.
+    availability = effect_availability(status(scout=True), direct_mode=False)
+    assert availability.sbx and "Switch SBX on" in availability.note
+
+
+def test_normal_keeps_the_sbx_switch_usable():
+    assert effect_availability(status(), direct_mode=False).sbx
+
+
 def test_direct_mode_disables_first():
     availability = effect_availability(status(scout=True), direct_mode=True)
-    assert not availability.effects and "Direct Mode" in availability.note
+    assert not availability.effects and not availability.sbx and "Direct Mode" in availability.note
 
 
 def test_unknown_status():
-    assert not effect_availability(None, direct_mode=False).effects
+    availability = effect_availability(None, direct_mode=False)
+    assert not availability.effects and not availability.sbx

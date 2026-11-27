@@ -37,9 +37,11 @@ def test_sbx_pane_availability(qtbot):
     pane = SbxPane(FakeController())
     qtbot.addWidget(pane)
     pane.show_device(frozenset(FEATURES), state())
+    pane.show_status(GlobalStatus(False, True, False))
     pane.show_availability(effect_availability(GlobalStatus(False, True, False), direct_mode=False))
     assert not pane.device_controls["bass"].isEnabled()
     assert "Scout button" in pane.note.text()
+    assert pane.sbx.isEnabled()  # SBX on is the way out of Scout
 
 
 def test_playback_pane(qtbot):

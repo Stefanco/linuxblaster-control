@@ -16,7 +16,9 @@ def build(make_worker=DeviceWorker, open_mixer=open_g6_mixer):
     """The window and its bridges, connected (not started). Tests pass fakes."""
     device = DeviceBridge(make_worker=make_worker)
     mixer = MixerBridge(open_mixer=open_mixer)
-    window = MainWindow(Controller(device, mixer))
+    controller = Controller(device, mixer)
+    window = MainWindow(controller)
+    controller.message.connect(window.show_message)
     device.connection_changed.connect(window.show_connection)
     device.state_changed.connect(window.show_device_state)
     device.write_failed.connect(window.show_write_failed)

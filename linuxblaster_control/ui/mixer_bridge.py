@@ -69,16 +69,22 @@ class MixerBridge(QObject):
             log.warning("mixer lost: %s", error)
             self._lost()
             return
+        except ValueError as error:
+            log.warning("cannot set %s: %s", key, error)
+            return
         self._emit(keys)
 
     def _try_open(self) -> None:
+        mixer = None
         try:
             mixer = self._open_mixer()
             if mixer is None:
                 return
             keys = mixer.read_all()
-        except MixerError as error:
-            log.warning("%s", error)
+        except Exception as error:  # a timer slot must never raise
+            log.warning("cannot open the mixer: %s", error)
+            if mixer is not None:
+                mixer.close()  # no handle leak on every retry
             return
         self._mixer = mixer
         self._retry.stop()
@@ -90,6 +96,8 @@ class MixerBridge(QObject):
         self._emit(keys)
 
     def _on_events(self) -> None:
+        if self._mixer is None:
+            return  # an activation queued before the mixer was lost
         try:
             keys = self._mixer.handle_events()
         except MixerError as error:

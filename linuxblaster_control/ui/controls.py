@@ -64,7 +64,8 @@ class ValueSlider(QWidget, _DeviceValue):
 
     def set_value(self, value: float) -> None:
         if self.slider.isSliderDown():
-            # Don't fight the user's hand: show it when they let go.
+            # Don't fight the user's hand: show it when they let go,
+            # unless they choose something newer meanwhile.
             self._pending = value
             return
         self._show(value)
@@ -78,6 +79,7 @@ class ValueSlider(QWidget, _DeviceValue):
 
     def _on_slider_moved(self, position: int) -> None:
         value = self._minimum + position * self._step
+        self._pending = None  # the user's choice is newer than any waiting update
         self.value_text.setText(self._describe(value))
         self.value_chosen.emit(value)
 
@@ -126,7 +128,10 @@ class ChoiceBox(QWidget, _DeviceValue):
         self._update_enabled()
 
     def set_value(self, code: int) -> None:
-        self.combo.setCurrentIndex(self.combo.findData(code))  # -1 (blank) for an unknown code
+        index = self.combo.findData(code)
+        if index < 0:
+            self.combo.setPlaceholderText(f"Unknown (0x{code:02x})")  # shown while nothing is selected
+        self.combo.setCurrentIndex(index)
         self._mark_known()
 
     def _on_activated(self, index: int) -> None:

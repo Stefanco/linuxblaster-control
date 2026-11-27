@@ -6,7 +6,6 @@ from linuxblaster_control.ui.controls import ChoiceBox, SwitchButton, ValueSlide
 
 EXPERIMENTAL_TIP = "The meaning of this setting is not confirmed yet."
 LEVEL_STEP = 0.01  # the device takes any level 0..1; whole percents are enough
-MIXER_STEP = 0.5  # dB; ALSA snaps to the device's own steps
 
 
 def percent(value: float) -> str:
@@ -45,4 +44,4 @@ def mixer_control(key: str):
     if control.kind is MixerKind.CHOICE:
         return ChoiceBox(control.label, dict(enumerate(control.items)))
     low, high = control.volume_range
-    return ValueSlider(control.label + " volume", low, high, MIXER_STEP, decibels)
+    return ValueSlider(control.label + " volume", low, high, control.volume_step, decibels)

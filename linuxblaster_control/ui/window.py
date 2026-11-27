@@ -20,7 +20,22 @@ CONNECTION_TEXT = {
     "then unplug the G6 and plug it back in.",
     Connection.NOT_ANSWERING: "The G6 is not answering.\n\nUnplug it and plug it back in.",
 }
+MESSAGE_MS = 5000
+STARTING_TEXT = "Looking for the G6…"
+MIXER_MISSING_NOTE = "The G6's mixer is not available (no G6 sound card, or python-pyalsa is missing)."
+WRITE_LABELS = {"reselect_output": "the output", "sbx": "SBX"}
 NAVIGATION = ["SBX & EQ", "Playback", "Recording", "Mixer"]
+
+
+def _label(key: str) -> str:
+    """What to call a setting that failed, in the user's words."""
+    if key in WRITE_LABELS:
+        return WRITE_LABELS[key]
+    if key in FEATURES:
+        return FEATURES[key].label
+    if key in MIXER_CONTROLS:
+        return MIXER_CONTROLS[key].label
+    return key
 
 
 def _on(flag: bool) -> str:
@@ -70,7 +85,8 @@ class MainWindow(QMainWindow):
         self._state = None
         self._direct_mode = False
         self.resize(900, 650)
-        self.show_connection(Connection.NOT_FOUND)
+        self.connection_page.setText(STARTING_TEXT)
+        self.status_text.setText("G6: looking")
 
     # --- slots for the bridges ---------------------------------------------------
 
@@ -104,10 +120,18 @@ class MainWindow(QMainWindow):
             for control in pane.mixer_controls.values():
                 control.set_available(available)
         self.playback_pane.set_mixer_available(available)
+        for pane in (self.recording_pane, self.mixer_pane):
+            pane.set_note("" if available else MIXER_MISSING_NOTE)
+        if not available:
+            self._direct_mode = False  # unknown now: don't keep the effects locked
+            self._update_availability()
+            self._update_status_text()
 
     def show_write_failed(self, key: str, message: str) -> None:
-        label = FEATURES[key].label if key in FEATURES else MIXER_CONTROLS[key].label if key in MIXER_CONTROLS else key
-        self.statusBar().showMessage(f"Could not change {label}: {message}", 5000)
+        self.show_message(f"Could not change {_label(key)}: {message}")
+
+    def show_message(self, text: str) -> None:
+        self.statusBar().showMessage(text, MESSAGE_MS)
 
     # --- helpers ---------------------------------------------------------------------
 

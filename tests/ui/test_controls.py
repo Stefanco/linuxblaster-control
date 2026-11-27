@@ -74,3 +74,42 @@ def test_choice(qtbot):
     assert choice.combo.currentText() == "Headphones" and chosen == []
     choice.combo.activated.emit(0)  # what Qt sends when the user picks the first item
     assert chosen == [0x02]
+
+
+def test_choice_with_an_unknown_code_says_so(qtbot):
+    choice = ChoiceBox("Output", {0x02: "Speakers", 0x04: "Headphones"})
+    qtbot.addWidget(choice)
+    choice.set_value(0x03)
+    assert choice.combo.currentIndex() == -1
+    assert choice.combo.placeholderText() == "Unknown (0x03)"
+    assert choice.isEnabled()
+
+
+def test_choice_leaves_the_placeholder_when_the_code_is_known_again(qtbot):
+    choice = ChoiceBox("Output", {0x02: "Speakers", 0x04: "Headphones"})
+    qtbot.addWidget(choice)
+    choice.set_value(0x03)
+    choice.set_value(0x02)
+    assert choice.combo.currentText() == "Speakers"
+
+
+def test_a_value_chosen_after_a_pending_update_wins(qtbot):
+    slider = ValueSlider("62 Hz", -12.0, 12.0, 0.5, decibels)
+    qtbot.addWidget(slider)
+    slider.set_value(0.0)
+    slider.slider.setSliderDown(True)
+    slider.set_value(5.0)  # arrives while dragging
+    slider.slider.setValue(slider.slider.value() + 2)  # the user then moves on: +1.0 dB
+    slider.slider.setSliderDown(False)
+    assert slider.value_text.text() == "+1.0 dB"
+
+
+def test_an_update_after_the_last_choice_is_shown_on_release(qtbot):
+    slider = ValueSlider("62 Hz", -12.0, 12.0, 0.5, decibels)
+    qtbot.addWidget(slider)
+    slider.set_value(0.0)
+    slider.slider.setSliderDown(True)
+    slider.slider.setValue(slider.slider.value() + 2)
+    slider.set_value(5.0)  # the device answers after the user's last move
+    slider.slider.setSliderDown(False)
+    assert slider.value_text.text() == "+5.0 dB"

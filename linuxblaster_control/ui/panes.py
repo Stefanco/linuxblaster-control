@@ -115,7 +115,7 @@ class SbxPane(SettingsPane):
     def show_availability(self, availability: Availability) -> None:
         for control in self.device_controls.values():
             control.set_available(availability.effects)
-        self.sbx.set_available(availability.effects)
+        self.sbx.set_available(availability.sbx)
         self.set_note(availability.note)
 
 

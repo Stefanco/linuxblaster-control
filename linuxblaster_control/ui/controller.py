@@ -5,14 +5,20 @@ Direct Mode needs both: it is a mixer control, and leaving it leaves the
 speakers silent until the output is selected again (docs/protocol.md).
 """
 
+from PySide6.QtCore import QObject, Signal
+
 from linuxblaster_control.mixer.controls import MIXER_CONTROLS
 
 DIRECT_MODE_ON = MIXER_CONTROLS["clock_source"].items.index("Stereo Direct")
 DIRECT_MODE_OFF = MIXER_CONTROLS["clock_source"].items.index("DSP Clock")
+DIRECT_MODE_OFF_MESSAGE = "Direct Mode off: output selected again so the speakers keep playing."
 
 
-class Controller:
+class Controller(QObject):
+    message = Signal(str)  # something to tell the user briefly
+
     def __init__(self, device, mixer):
+        super().__init__()
         self._device = device  # DeviceBridge
         self._mixer = mixer  # MixerBridge
 
@@ -32,3 +38,4 @@ class Controller:
         self._mixer.set("clock_source", DIRECT_MODE_ON if on else DIRECT_MODE_OFF)
         if not on:
             self._device.worker.reselect_output()
+            self.message.emit(DIRECT_MODE_OFF_MESSAGE)

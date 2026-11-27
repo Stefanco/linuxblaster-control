@@ -25,7 +25,25 @@ def make(qtbot):
 def test_starts_on_the_connection_page(qtbot):
     window = make(qtbot)
     assert window.pages.currentIndex() == 0
+    assert window.connection_page.text() == "Looking for the G6…"
+
+
+def test_not_found_says_what_to_do(qtbot):
+    window = make(qtbot)
+    window.show_connection(Connection.NOT_FOUND)
     assert "No Sound BlasterX G6 found" in window.connection_page.text()
+
+
+def test_connected_lost_connected(qtbot):
+    window = make(qtbot)
+    window.show_connection(Connection.CONNECTED)
+    assert window.pages.currentIndex() == 1
+    window.show_connection(Connection.NOT_FOUND)
+    assert window.pages.currentIndex() == 0
+    assert "No Sound BlasterX G6 found" in window.connection_page.text()
+    window.show_connection(Connection.CONNECTED)
+    assert window.pages.currentIndex() == 1
+    assert window.status_text.text() == "G6: connected"
 
 
 def test_no_permission_says_what_to_do(qtbot):
@@ -74,3 +92,50 @@ def test_navigation(qtbot):
     window = make(qtbot)
     window.nav.setCurrentRow(2)
     assert window.stack.currentIndex() == 2
+
+
+def test_scout_keeps_the_sbx_switch_enabled(qtbot):
+    window = make(qtbot)
+    window.show_device_state(frozenset(FEATURES) | {"status"}, state(scout=True))
+    assert window.sbx_pane.sbx.isEnabled()
+    assert "Switch SBX on" in window.sbx_pane.note.text()
+
+
+def test_direct_mode_disables_the_sbx_switch_too(qtbot):
+    window = make(qtbot)
+    window.show_device_state(frozenset(FEATURES) | {"status"}, state())
+    window.show_mixer_values(frozenset({"clock_source"}), {"clock_source": 1})
+    assert not window.sbx_pane.sbx.isEnabled()
+
+
+def test_write_failures_use_readable_names(qtbot):
+    window = make(qtbot)
+    window.show_write_failed("reselect_output", "not connected")
+    assert window.statusBar().currentMessage() == "Could not change the output: not connected"
+    window.show_write_failed("sbx", "not connected")
+    assert window.statusBar().currentMessage() == "Could not change SBX: not connected"
+
+
+def test_show_message(qtbot):
+    window = make(qtbot)
+    window.show_message("hello")
+    assert window.statusBar().currentMessage() == "hello"
+
+
+def test_mixer_missing_says_so_on_the_mixer_panes(qtbot):
+    window = make(qtbot)
+    window.show_mixer_available(False)
+    assert "mixer is not available" in window.mixer_pane.note.text()
+    assert "mixer is not available" in window.recording_pane.note.text()
+    window.show_mixer_available(True)
+    assert window.mixer_pane.note.text() == "" and window.recording_pane.note.text() == ""
+
+
+def test_losing_the_mixer_resets_direct_mode(qtbot):
+    window = make(qtbot)
+    window.show_device_state(frozenset(FEATURES) | {"status"}, state())
+    window.show_mixer_values(frozenset({"clock_source"}), {"clock_source": 1})
+    assert not window.sbx_pane.device_controls["bass"].isEnabled()
+    window.show_mixer_available(False)
+    assert window.sbx_pane.device_controls["bass"].isEnabled()
+    assert "Direct Mode" not in window.status_text.text()

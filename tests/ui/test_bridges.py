@@ -1,5 +1,7 @@
 import threading
 
+from PySide6.QtCore import QObject
+
 from linuxblaster_control.device.state import Connection, DeviceState
 from linuxblaster_control.device.worker import ConnectionChanged, StateChanged, WriteFailed
 from linuxblaster_control.mixer.mixer import Mixer
@@ -91,4 +93,76 @@ def test_mixer_bridge_lost_device(qtbot):
         bridge.set("speaker_volume", -10.0)
     assert blocker.args == [False]
     assert not bridge.available
+    bridge.stop()
+
+
+class ThreadRecorder(QObject):
+    """Records which thread a slot runs on (a bound method of a QObject, like the window's)."""
+
+    def __init__(self):
+        super().__init__()
+        self.threads = []
+
+    def on_connection(self, connection):
+        self.threads.append(threading.get_ident())
+
+
+def test_device_bridge_slots_run_on_the_main_thread(qtbot):
+    bridge = DeviceBridge(make_worker=FakeWorker)
+    receiver = ThreadRecorder()
+    bridge.connection_changed.connect(receiver.on_connection)
+    bridge.worker.send_from_another_thread(ConnectionChanged(Connection.CONNECTED))
+    qtbot.waitUntil(lambda: len(receiver.threads) == 1)
+    assert receiver.threads == [threading.get_ident()]
+
+
+def test_mixer_bridge_closes_the_mixer_when_the_first_read_fails(qtbot):
+    backend = FakeBackend()
+    backend.fail = True
+    bridge = MixerBridge(open_mixer=lambda: Mixer(backend), retry_ms=10_000)
+    bridge.start()
+    assert backend.closed
+    assert not bridge.available
+    bridge.stop()
+
+
+def test_mixer_bridge_survives_any_error_while_opening(qtbot):
+    def broken():
+        raise RuntimeError("pyalsa exploded")
+
+    bridge = MixerBridge(open_mixer=broken, retry_ms=10_000)
+    bridge.start()  # logs, does not raise
+    assert not bridge.available
+    bridge.stop()
+
+
+def test_mixer_bridge_reopens_after_the_device_comes_back(qtbot):
+    first, second = FakeBackend(), FakeBackend()
+    to_open = [first, second]
+    bridge = MixerBridge(open_mixer=lambda: Mixer(to_open.pop(0)), retry_ms=10)
+    bridge.start()
+    first.fail = True
+    with qtbot.waitSignal(bridge.available_changed):
+        bridge.set("speaker_volume", -10.0)
+    assert not bridge.available
+    with qtbot.waitSignal(bridge.available_changed) as available, qtbot.waitSignal(bridge.values_changed) as values:
+        pass  # the retry timer opens the second backend
+    assert available.args == [True]
+    assert "speaker_volume" in values.args[0]
+    bridge.stop()
+
+
+def test_mixer_bridge_ignores_events_that_arrive_after_the_loss(qtbot):
+    bridge = MixerBridge(open_mixer=lambda: None, retry_ms=10_000)
+    bridge._on_events()  # an activation queued before the mixer was lost
+    assert not bridge.available
+
+
+def test_mixer_bridge_ignores_a_bad_value(qtbot):
+    backend = FakeBackend()
+    bridge = MixerBridge(open_mixer=lambda: Mixer(backend))
+    bridge.start()
+    bridge.set("capture_source", 99)  # not one of the 4 items: logged, ignored
+    assert bridge.available
+    assert backend.choices["PCM Capture Source"] == 0
     bridge.stop()

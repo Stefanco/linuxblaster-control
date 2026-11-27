@@ -32,6 +32,15 @@ def test_mixer_controls(qtbot):
     source = mixer_control("capture_source")
     for control in (volume, switch, source):
         qtbot.addWidget(control)
-    assert isinstance(volume, ValueSlider) and volume.slider.maximum() == 114  # -48..9 in 0.5 dB
+    assert isinstance(volume, ValueSlider) and volume.slider.maximum() == 57  # -48..9 in 1 dB steps
     assert isinstance(switch, SwitchButton)
     assert isinstance(source, ChoiceBox) and source.combo.count() == 4
+
+
+def test_mixer_sliders_use_the_steps_of_the_device(qtbot):
+    speaker = mixer_control("speaker_volume")
+    monitor = mixer_control("monitor_mic_volume")
+    for control in (speaker, monitor):
+        qtbot.addWidget(control)
+    assert speaker.slider.maximum() == 128  # -64..0 in 0.5 dB
+    assert monitor.slider.maximum() == 146  # -64..+9 in 0.5 dB

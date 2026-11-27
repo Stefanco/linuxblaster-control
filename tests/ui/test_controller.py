@@ -41,3 +41,27 @@ def test_leaving_direct_mode_selects_the_output_again():
     controller.set_direct_mode(False)
     assert mixer.calls == [("set", "clock_source", 0)]
     assert worker.calls == [("reselect_output",)]
+
+
+def test_leaving_direct_mode_says_what_it_did(qtbot):
+    controller, worker, mixer = make()
+    with qtbot.waitSignal(controller.message) as blocker:
+        controller.set_direct_mode(False)
+    assert blocker.args == ["Direct Mode off: output selected again so the speakers keep playing."]
+
+
+def test_entering_direct_mode_says_nothing(qtbot):
+    controller, worker, mixer = make()
+    with qtbot.assertNotEmitted(controller.message):
+        controller.set_direct_mode(True)
+
+
+def test_leaving_direct_mode_without_a_mixer_still_selects_the_output():
+    # The Direct Mode switch is disabled then, so this cannot come from the UI;
+    # selecting the output again is harmless, so it is not special-cased.
+    class NoMixer(Recorder):
+        available = False
+
+    device = FakeDeviceBridge()
+    Controller(device, NoMixer()).set_direct_mode(False)
+    assert device.worker.calls == [("reselect_output",)]

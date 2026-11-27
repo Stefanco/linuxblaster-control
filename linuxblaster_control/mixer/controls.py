@@ -23,29 +23,36 @@ class MixerControl:
     # Verified on our G6 (docs/protocol.md, "ALSA mixer"); the live mixer is
     # still the authority, these let the UI build its controls up front.
     volume_range: tuple[float, float] | None = None  # dB, volumes only
+    volume_step: float | None = None  # dB between the device's volume steps, volumes only
     items: tuple[str, ...] = ()  # choices only
 
 
-def _pair(key: str, label: str, element: str, capture: bool, volume_range: tuple[float, float]) -> list[MixerControl]:
+def _pair(
+    key: str, label: str, element: str, capture: bool, volume_range: tuple[float, float], volume_step: float
+) -> list[MixerControl]:
     return [
         MixerControl(f"{key}_switch", label, element, capture, MixerKind.SWITCH),
-        MixerControl(f"{key}_volume", label, element, capture, MixerKind.VOLUME, volume_range=volume_range),
+        MixerControl(
+            f"{key}_volume", label, element, capture, MixerKind.VOLUME,
+            volume_range=volume_range, volume_step=volume_step,
+        ),
     ]
 
 
-OUTPUT_RANGE = (-64.0, 0.0)
-MONITOR_RANGE = (-64.0, 9.0)
-RECORD_RANGE = (-48.0, 9.0)
+# (range in dB, step in dB): Speaker has 0..128 steps, monitoring 0..146, recording 0..57.
+OUTPUT = ((-64.0, 0.0), 0.5)
+MONITOR = ((-64.0, 9.0), 0.5)
+RECORD = ((-48.0, 9.0), 1.0)
 
 _ALL = [
-    *_pair("speaker", "Output", "Speaker", False, OUTPUT_RANGE),
-    *_pair("monitor_line_in", "Monitor Line In", "Line In", False, MONITOR_RANGE),
-    *_pair("monitor_mic", "Monitor Mic", "External Mic", False, MONITOR_RANGE),
-    *_pair("monitor_spdif", "Monitor S/PDIF In", "S/PDIF In", False, MONITOR_RANGE),
-    *_pair("record_line_in", "Record Line In", "Line In", True, RECORD_RANGE),
-    *_pair("record_mic", "Record Mic", "External Mic", True, RECORD_RANGE),
-    *_pair("record_spdif", "Record S/PDIF In", "S/PDIF In", True, RECORD_RANGE),
-    *_pair("record_what_u_hear", "Record What U Hear", "What U Hear", True, RECORD_RANGE),
+    *_pair("speaker", "Output", "Speaker", False, *OUTPUT),
+    *_pair("monitor_line_in", "Monitor Line In", "Line In", False, *MONITOR),
+    *_pair("monitor_mic", "Monitor Mic", "External Mic", False, *MONITOR),
+    *_pair("monitor_spdif", "Monitor S/PDIF In", "S/PDIF In", False, *MONITOR),
+    *_pair("record_line_in", "Record Line In", "Line In", True, *RECORD),
+    *_pair("record_mic", "Record Mic", "External Mic", True, *RECORD),
+    *_pair("record_spdif", "Record S/PDIF In", "S/PDIF In", True, *RECORD),
+    *_pair("record_what_u_hear", "Record What U Hear", "What U Hear", True, *RECORD),
     MixerControl(
         "capture_source", "Recording source", "PCM Capture Source", True, MixerKind.CHOICE,
         items=("Line In", "External Mic", "S/PDIF In", "What U Hear"),
