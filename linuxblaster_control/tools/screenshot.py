@@ -69,6 +69,7 @@ def render(path: Path, pane: int = 0) -> None:
     app.processEvents()
     window.grab().save(str(path))
     window.close()
+    window.deleteLater()  # not left to the garbage collector (it crashes PySide6 6.8 on teardown)
 
 
 def main(argv: list[str] | None = None) -> int:
