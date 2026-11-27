@@ -14,3 +14,13 @@ Run 5: user "approved" (presets audible, look OK). No errors in the log.
 
 Run 6 (plan 6c): AutoEq Apply was grey — no variant was selected after picking a headphone; fixed in 80b54de (first variant previewed at once).
 Run 7: AutoEq applied (saved profile test.json holds the fitted HD 600 EQ: preamp -6, 31 Hz +5.5, 16 kHz -9); profile saved to ~/.local/share/linuxblaster/profiles/test.json (43 settings, mode 644, last_profile set); Reset All verified on the device afterwards: mask 04, effects/EQ/NR at the recorded defaults. User: "done". Log empty.
+
+== Plan 7 live check (tray, single instance), KDE Plasma Wayland ==
+Started: python -m linuxblaster_control --tray  -> no window, teal icon in the tray (user: "worked").
+Left click shows / hides the window; right-click menu: SBX, EQ preset (Metal, then Flat applied), Show window, Quit.
+Closing the window with the title-bar X only hides it; the tray icon stays.
+Second launch (linuxblaster-control): printed "Linuxblaster Control is already running; showed its window.",
+exit 0; the first window came to the front (user: "window was coming up").
+Quit from the tray: process ended, log empty (no warnings), lock and socket in $XDG_RUNTIME_DIR removed.
+Not tried live: --apply-last (last profile is the HD 600 AutoEq one, not for speakers),
+Allow access (rule already installed; covered by tests with fakes).
