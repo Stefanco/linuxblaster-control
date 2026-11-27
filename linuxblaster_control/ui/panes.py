@@ -3,14 +3,15 @@
 from functools import partial
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QFont
-from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QGridLayout, QLabel, QVBoxLayout, QWidget
 
 from linuxblaster_control.autoeq.fit import BAND_KEYS
 from linuxblaster_control.protocol.features import DAC_FILTER, OUTPUT
 from linuxblaster_control.ui.availability import Availability
 from linuxblaster_control.ui.controller import DIRECT_MODE_ON
 from linuxblaster_control.ui.controls import ChoiceBox, SwitchButton
+from linuxblaster_control.ui.effect_card import EffectCard
+from linuxblaster_control.ui.eq_panel import EqPanel
 from linuxblaster_control.ui.feature_controls import feature_control, mixer_control
 
 # Each effect: its switch, then its other settings.
@@ -21,6 +22,7 @@ EFFECTS = [
     ("crystalizer", ["crystalizer_level"]),
     ("bass", ["bass_level"]),
 ]
+EQ_KEYS = frozenset({"eq", "eq_preamp", *BAND_KEYS})
 MONITOR_KEYS = ["monitor_line_in", "monitor_mic", "monitor_spdif"]
 RECORD_KEYS = ["record_line_in", "record_mic", "record_spdif", "record_what_u_hear"]
 
@@ -28,9 +30,7 @@ RECORD_KEYS = ["record_line_in", "record_mic", "record_spdif", "record_what_u_he
 def _heading(text: str) -> QLabel:
     label = QLabel(text)
     label.setTextFormat(Qt.TextFormat.PlainText)
-    font = QFont(label.font())
-    font.setBold(True)
-    label.setFont(font)
+    label.setProperty("role", "heading")
     return label
 
 
@@ -47,28 +47,42 @@ class SettingsPane(QWidget):
         self.note = QLabel("")
         self.note.setTextFormat(Qt.TextFormat.PlainText)
         self.note.setWordWrap(True)
+        self.note.setProperty("role", "note")
         self.note.hide()
+        self._layout.setContentsMargins(18, 16, 18, 16)
+        self._layout.setSpacing(12)
         self._layout.addWidget(self.note)
+        self._target = self._layout
 
     # --- building --------------------------------------------------------------
 
     def add_heading(self, text: str) -> None:
         self._layout.addWidget(_heading(text))
 
+    def begin_card(self, title: str) -> None:
+        """Following controls go into a new card with this title."""
+        card = QFrame()
+        card.setObjectName("card")
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(16, 14, 16, 14)
+        layout.addWidget(_heading(title))
+        self._layout.addWidget(card)
+        self._target = layout
+
     def add_widget(self, widget) -> None:
-        self._layout.addWidget(widget)
+        self._target.addWidget(widget)
 
     def add_feature(self, key: str) -> None:
         control = feature_control(key)
         control.value_chosen.connect(partial(self._controller.set_feature, key))
         self.device_controls[key] = control
-        self._layout.addWidget(control)
+        self._target.addWidget(control)
 
     def add_mixer(self, key: str) -> None:
         control = mixer_control(key)
         control.value_chosen.connect(partial(self._controller.set_mixer, key))
         self.mixer_controls[key] = control
-        self._layout.addWidget(control)
+        self._target.addWidget(control)
 
     def finish(self) -> None:
         self._layout.addStretch(1)
@@ -98,16 +112,23 @@ class SbxPane(SettingsPane):
         self.sbx = SwitchButton("SBX")
         self.sbx.value_chosen.connect(lambda value: controller.set_sbx(value >= 0.5))
         self.add_widget(self.sbx)
-        for switch, settings in EFFECTS:
-            self.add_feature(switch)
-            for key in settings:
-                self.add_feature(key)
-        self.add_heading("Equalizer")
-        self.add_feature("eq")
-        self.add_feature("eq_preamp")
-        for key in BAND_KEYS:
-            self.add_feature(key)
+        self.eq_panel = EqPanel(controller)
+        self.eq_panel.message.connect(controller.message.emit)
+        self.add_widget(self.eq_panel)
+        self.device_controls.update(self.eq_panel.controls)
+        grid = QGridLayout()
+        grid.setSpacing(12)
+        for index, (switch, settings) in enumerate(EFFECTS):
+            card = EffectCard(switch, settings, controller)
+            self.device_controls.update(card.controls)
+            grid.addWidget(card, index // 3, index % 3)
+        self._layout.addLayout(grid)
         self.finish()
+
+    def show_device(self, keys, state) -> None:
+        super().show_device(keys, state)
+        if keys & EQ_KEYS:
+            self.eq_panel.show_values(state.values)
 
     def show_status(self, status) -> None:
         self.sbx.set_value(1.0 if status.sbx else 0.0)
@@ -115,6 +136,7 @@ class SbxPane(SettingsPane):
     def show_availability(self, availability: Availability) -> None:
         for control in self.device_controls.values():
             control.set_available(availability.effects)
+        self.eq_panel.set_available(availability.effects)
         self.sbx.set_available(availability.sbx)
         self.set_note(availability.note)
 
@@ -128,6 +150,7 @@ class PlaybackPane(SettingsPane):
         self.dac_filter.value_chosen.connect(partial(controller.set_choice, DAC_FILTER.key))
         self.direct_mode = SwitchButton("Direct Mode (bypasses all effects and EQ)")
         self.direct_mode.value_chosen.connect(lambda value: controller.set_direct_mode(value >= 0.5))
+        self.begin_card("Output")
         for widget in (self.output, self.dac_filter, self.direct_mode):
             self.add_widget(widget)
         self.finish()
@@ -149,9 +172,10 @@ class PlaybackPane(SettingsPane):
 class RecordingPane(SettingsPane):
     def __init__(self, controller):
         super().__init__("Recording", controller)
+        self.begin_card("Microphone")
         self.add_feature("noise_reduction")
         self.add_feature("noise_reduction_level")
-        self.add_heading("Recording source and levels")
+        self.begin_card("Recording source and levels")
         self.add_mixer("capture_source")
         for key in RECORD_KEYS:
             self.add_mixer(key + "_switch")
@@ -162,9 +186,10 @@ class RecordingPane(SettingsPane):
 class MixerPane(SettingsPane):
     def __init__(self, controller):
         super().__init__("Mixer", controller)
+        self.begin_card("Output")
         self.add_mixer("speaker_switch")
         self.add_mixer("speaker_volume")
-        self.add_heading("Monitoring (hear an input on the output)")
+        self.begin_card("Monitoring (hear an input on the output)")
         for key in MONITOR_KEYS:
             self.add_mixer(key + "_switch")
             self.add_mixer(key + "_volume")

@@ -9,7 +9,18 @@ class FakeController:
     def __init__(self):
         self.calls = []
 
+    class _Signal:
+        def __init__(self):
+            self.emitted = []
+
+        def emit(self, text):
+            self.emitted.append(text)
+
     def __getattr__(self, name):
+        if name == "message":
+            value = FakeController._Signal()
+            self.__dict__["message"] = value
+            return value
         return lambda *args: self.calls.append((name, *args))
 
 
@@ -70,3 +81,24 @@ def test_recording_and_mixer_panes(qtbot):
     assert mixer.mixer_controls["speaker_volume"].value_text.text() == "-31.0 dB"
     mixer.mixer_controls["speaker_switch"].click()
     assert controller.calls == [("set_mixer", "speaker_switch", 0.0)]
+
+
+def test_sbx_pane_has_the_eq_card_and_effect_cards(qtbot):
+    from linuxblaster_control.ui.effect_card import EffectCard
+    from linuxblaster_control.ui.eq_panel import EqPanel
+
+    pane = SbxPane(FakeController())
+    qtbot.addWidget(pane)
+    assert isinstance(pane.eq_panel, EqPanel)
+    assert len(pane.findChildren(EffectCard)) == 5
+    assert {"eq", "eq_62hz", "bass", "surround_distance"} <= set(pane.device_controls)
+    pane.show_device(frozenset(FEATURES), state())
+    assert pane.eq_panel.controls["eq_62hz"].value_text.text() == "+3.0 dB"
+
+
+def test_other_panes_use_cards(qtbot):
+    from PySide6.QtWidgets import QFrame
+
+    pane = MixerPane(FakeController())
+    qtbot.addWidget(pane)
+    assert [frame for frame in pane.findChildren(QFrame) if frame.objectName() == "card"]
