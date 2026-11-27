@@ -20,6 +20,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from linuxblaster_control import access
+from linuxblaster_control.access import InstallResult
 from linuxblaster_control.autoeq.cache import Cache, default_cache_dir
 from linuxblaster_control.autoeq.database import load_bundled
 from linuxblaster_control.autoeq.update import load_cached_index
@@ -29,6 +31,7 @@ from linuxblaster_control.protocol.features import FEATURES, OUTPUT
 from linuxblaster_control.mixer.controls import MIXER_CONTROLS
 from linuxblaster_control.profiles.paths import profiles_dir
 from linuxblaster_control.ui.autoeq_dialog import AutoEqDialog
+from linuxblaster_control.ui.background import run_in_background
 from linuxblaster_control.ui.availability import EFFECTS_UNAVAILABLE, effect_availability
 from linuxblaster_control.ui.controller import DIRECT_MODE_ON
 from linuxblaster_control.ui.panes import MixerPane, PlaybackPane, RecordingPane, SbxPane
@@ -37,10 +40,15 @@ from linuxblaster_control.ui.profile_actions import load_profile, save_profile
 CONNECTION_TEXT = {
     Connection.NOT_FOUND: "No Sound BlasterX G6 found.\n\nConnect it with a USB data cable and switch it on. "
     "The app connects by itself.",
-    Connection.NO_PERMISSION: "No permission to control the G6.\n\nInstall the access rule (see the README), "
-    "then unplug the G6 and plug it back in.",
+    Connection.NO_PERMISSION: "No permission to control the G6.\n\nClick “Allow access” to install the "
+    "access rule (asks for your password). Without it, see the README.",
     Connection.NOT_ANSWERING: "The G6 is not answering.\n\nUnplug it and plug it back in.",
 }
+RULE_PRESENT_TEXT = (
+    "No permission to control the G6, although the access rule is installed.\n\n"
+    "Unplug the G6 and plug it back in. Access is only given to the active local session "
+    "(not over SSH or from another user's session)."
+)
 MESSAGE_MS = 5000
 STARTING_TEXT = "Looking for the G6…"
 MIXER_MISSING_NOTE = "The G6's mixer is not available (no G6 sound card, or python-pyalsa is missing)."
@@ -68,8 +76,12 @@ class MainWindow(QMainWindow):
     hide_on_close = False  # set by the tray: closing then only hides the window
     minimize_to_tray = False  # --minimize-to-tray (X11; Wayland may not report minimising)
 
-    def __init__(self, controller, open_autoeq=None, pick_save_path=None, pick_open_path=None):
+    def __init__(self, controller, open_autoeq=None, pick_save_path=None, pick_open_path=None,
+                 rule_installed=None, install_rule=None, run=None):
         super().__init__()
+        self._rule_installed = rule_installed or access.rule_installed
+        self._install_rule = install_rule or access.install_rule
+        self._run = run or run_in_background
         self.setWindowTitle("Linuxblaster Control")
         self._controller = controller
         self._open_autoeq = open_autoeq or self._open_autoeq_dialog
@@ -132,7 +144,16 @@ class MainWindow(QMainWindow):
         self.connection_page.setWordWrap(True)
         self.connection_page.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.pages = QStackedWidget()
-        self.pages.addWidget(self.connection_page)
+        self.allow_access_button = QPushButton("Allow access")
+        self.allow_access_button.hide()
+        self.allow_access_button.clicked.connect(self._allow_access)
+        connection_widget = QWidget()
+        connection_layout = QVBoxLayout(connection_widget)
+        connection_layout.addStretch(1)
+        connection_layout.addWidget(self.connection_page)
+        connection_layout.addWidget(self.allow_access_button, 0, Qt.AlignmentFlag.AlignHCenter)
+        connection_layout.addStretch(1)
+        self.pages.addWidget(connection_widget)
         self.pages.addWidget(main)
         self.setCentralWidget(self.pages)
 
@@ -223,8 +244,23 @@ class MainWindow(QMainWindow):
             self.pages.setCurrentIndex(1)
         else:
             self.connection_page.setText(CONNECTION_TEXT[connection])
+            needs_rule = connection is Connection.NO_PERMISSION and not self._rule_installed()
+            if connection is Connection.NO_PERMISSION and not needs_rule:
+                self.connection_page.setText(RULE_PRESENT_TEXT)
+            self.allow_access_button.setVisible(needs_rule)
             self.pages.setCurrentIndex(0)
         self.status_text.setText(f"G6: {connection.value}")
+
+    def _allow_access(self) -> None:
+        self.allow_access_button.setEnabled(False)
+        self.connection_page.setText("Waiting for the password dialog…")
+        self._run(self._install_rule, self._access_result, lambda error: self._access_result(InstallResult(False, str(error))))
+
+    def _access_result(self, result) -> None:
+        self.allow_access_button.setEnabled(True)
+        self.connection_page.setText(result.message)
+        if result.ok:
+            self.allow_access_button.hide()
 
     def show_device_state(self, keys, state) -> None:
         self._state = state

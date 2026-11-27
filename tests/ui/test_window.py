@@ -240,3 +240,29 @@ def test_controller_is_available_for_the_tray(qtbot):
     window = MainWindow(controller)
     qtbot.addWidget(window)
     assert window.controller is controller
+
+
+def test_allow_access_button_only_without_a_rule(qtbot):
+    from linuxblaster_control.access import InstallResult
+
+    installed = []
+    window = MainWindow(
+        FakeController(),
+        rule_installed=lambda: False,
+        install_rule=lambda: installed.append(True) or InstallResult(True, "Access allowed."),
+        run=lambda work, on_done, on_failed: on_done(work()),
+    )
+    qtbot.addWidget(window)
+    window.show_connection(Connection.NO_PERMISSION)
+    assert not window.allow_access_button.isHidden()
+    window.allow_access_button.click()
+    assert installed == [True]
+    assert "Access allowed" in window.connection_page.text()
+
+
+def test_rule_installed_but_no_permission_explains(qtbot):
+    window = MainWindow(FakeController(), rule_installed=lambda: True)
+    qtbot.addWidget(window)
+    window.show_connection(Connection.NO_PERMISSION)
+    assert window.allow_access_button.isHidden()
+    assert "plug it back in" in window.connection_page.text()
