@@ -48,3 +48,8 @@ def test_menu_entry_starts_the_command_with_the_app_icon():
 def test_menu_entry_is_valid():
     result = subprocess.run(["desktop-file-validate", str(DESKTOP)], capture_output=True, text=True)
     assert result.returncode == 0 and result.stdout == "", result.stdout
+
+
+def test_arch_package_version_matches_the_project():
+    pkgbuild = (REPO / "packaging" / "arch" / "PKGBUILD").read_text()
+    assert f"pkgver={PYPROJECT['project']['version']}\n" in pkgbuild
