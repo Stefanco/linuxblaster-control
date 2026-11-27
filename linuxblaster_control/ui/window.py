@@ -4,7 +4,16 @@ Until the G6 is connected, a page says what's wrong and what to do.
 """
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QListWidget, QMainWindow, QScrollArea, QStackedWidget, QWidget
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QLabel,
+    QListWidget,
+    QMainWindow,
+    QScrollArea,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
 
 from linuxblaster_control.device.state import Connection
 from linuxblaster_control.protocol.features import FEATURES, OUTPUT
@@ -54,7 +63,7 @@ class MainWindow(QMainWindow):
 
         self.nav = QListWidget()
         self.nav.addItems(NAVIGATION)
-        self.nav.setFixedWidth(150)
+        self.nav.setObjectName("nav")
         self.stack = QStackedWidget()
         for pane in self.panes:
             scroll = QScrollArea()
@@ -64,9 +73,26 @@ class MainWindow(QMainWindow):
         self.nav.currentRowChanged.connect(self.stack.setCurrentIndex)
         self.nav.setCurrentRow(0)
 
+        self.title = QLabel("Linuxblaster")
+        self.title.setProperty("role", "title")
+        self.status_text = QLabel()
+        self.status_text.setTextFormat(Qt.TextFormat.PlainText)
+        self.status_text.setProperty("role", "muted")
+        self.status_text.setWordWrap(True)
+        self.sidebar = QWidget()
+        self.sidebar.setFixedWidth(190)
+        side = QVBoxLayout(self.sidebar)
+        side.setContentsMargins(12, 16, 8, 16)
+        side.addWidget(self.title)
+        side.addSpacing(12)
+        side.addWidget(self.nav, 1)
+        side.addWidget(self.status_text)
+        self.status_text.setParent(self.sidebar)
+
         main = QWidget()
         layout = QHBoxLayout(main)
-        layout.addWidget(self.nav)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self.sidebar)
         layout.addWidget(self.stack, 1)
 
         self.connection_page = QLabel()
@@ -78,13 +104,9 @@ class MainWindow(QMainWindow):
         self.pages.addWidget(main)
         self.setCentralWidget(self.pages)
 
-        self.status_text = QLabel()
-        self.status_text.setTextFormat(Qt.TextFormat.PlainText)
-        self.statusBar().addPermanentWidget(self.status_text)
-
         self._state = None
         self._direct_mode = False
-        self.resize(900, 650)
+        self.resize(1100, 760)
         self.connection_page.setText(STARTING_TEXT)
         self.status_text.setText("G6: looking")
 
@@ -151,4 +173,4 @@ class MainWindow(QMainWindow):
         ]
         if self._direct_mode:
             parts.append("Direct Mode")
-        self.status_text.setText(" · ".join(parts))
+        self.status_text.setText("\n".join(parts))

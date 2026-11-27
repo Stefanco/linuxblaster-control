@@ -139,3 +139,10 @@ def test_losing_the_mixer_resets_direct_mode(qtbot):
     window.show_mixer_available(False)
     assert window.sbx_pane.device_controls["bass"].isEnabled()
     assert "Direct Mode" not in window.status_text.text()
+
+
+def test_sidebar_has_title_navigation_and_status(qtbot):
+    window = make(qtbot)
+    assert window.title.text() == "Linuxblaster"
+    assert window.nav.objectName() == "nav"
+    assert window.status_text.parent() is window.sidebar

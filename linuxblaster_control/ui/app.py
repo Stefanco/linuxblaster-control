@@ -9,6 +9,7 @@ from linuxblaster_control.device.worker import DeviceWorker
 from linuxblaster_control.ui.controller import Controller
 from linuxblaster_control.ui.device_bridge import DeviceBridge
 from linuxblaster_control.ui.mixer_bridge import MixerBridge, open_g6_mixer
+from linuxblaster_control.ui.theme import apply_theme
 from linuxblaster_control.ui.window import MainWindow
 
 
@@ -30,6 +31,7 @@ def build(make_worker=DeviceWorker, open_mixer=open_g6_mixer):
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     app = QApplication(argv if argv is not None else sys.argv)
+    apply_theme(app)
     window, device, mixer = build()
     app.aboutToQuit.connect(device.stop)
     app.aboutToQuit.connect(mixer.stop)
