@@ -53,3 +53,16 @@ def test_messages_also_go_to_the_tray_while_the_window_is_hidden(qtbot):
     show_messages(["visible"])
     assert tray.notified == [["hidden"]]
     _message_shower(window, None)(["no tray"])  # must not fail
+
+
+def test_self_test_runs_before_anything_else_starts(monkeypatch):
+    from linuxblaster_control import self_test
+    from linuxblaster_control.ui import app as app_module
+
+    def must_not_start(*args, **kwargs):
+        raise AssertionError("--self-test must not start the app")
+
+    monkeypatch.setattr(app_module, "SingleInstance", must_not_start)
+    monkeypatch.setattr(app_module.DeviceBridge, "start", must_not_start)
+    monkeypatch.setattr(self_test, "run", lambda: 7)
+    assert app_module.main(["--self-test"]) == 7

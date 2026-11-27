@@ -36,6 +36,10 @@ def build(make_worker=DeviceWorker, open_mixer=open_g6_mixer):
 
 def main(argv: list[str] | None = None) -> int:
     options = parse_args(sys.argv[1:] if argv is None else argv)
+    if options.self_test:  # before anything that touches the device or the running app
+        from linuxblaster_control.self_test import run
+
+        return run()
     logging.basicConfig(
         level=logging.DEBUG if options.debug else logging.INFO,
         format="%(levelname)s %(name)s: %(message)s",

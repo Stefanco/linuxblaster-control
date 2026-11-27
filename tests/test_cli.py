@@ -9,7 +9,7 @@ NO_LAST = lambda: None  # noqa: E731
 
 def test_defaults():
     assert parse_args([], last_profile=NO_LAST, environ={}) == Options(
-        apply_profile=None, start_hidden=False, minimize_to_tray=False, tray=True, debug=False, notes=()
+        apply_profile=None, start_hidden=False, minimize_to_tray=False, tray=True, debug=False, notes=(), self_test=False
     )
 
 
@@ -49,3 +49,11 @@ def test_contradicting_flags_are_refused(argv):
 def test_debug_from_flag_or_environment():
     assert parse_args(["--debug"], last_profile=NO_LAST, environ={}).debug
     assert parse_args([], last_profile=NO_LAST, environ={"LINUXBLASTER_LOG": "debug"}).debug
+
+
+def test_self_test_flag_is_off_by_default_and_hidden_from_help(capsys):
+    assert parse_args([], last_profile=NO_LAST, environ={}).self_test is False
+    assert parse_args(["--self-test"], last_profile=NO_LAST, environ={}).self_test is True
+    with pytest.raises(SystemExit):
+        parse_args(["--help"], last_profile=NO_LAST, environ={})
+    assert "self-test" not in capsys.readouterr().out

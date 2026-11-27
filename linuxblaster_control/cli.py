@@ -21,6 +21,7 @@ class Options:
     tray: bool  # show a tray icon
     debug: bool
     notes: tuple[str, ...]  # things to tell the user at start
+    self_test: bool  # check the installation and exit (used by the package tests)
 
 
 def parse_args(
@@ -36,6 +37,8 @@ def parse_args(
     parser.add_argument("--minimize-to-tray", action="store_true", help="minimising hides the window in the tray (X11 only)")
     parser.add_argument("--no-tray", action="store_true", help="no tray icon; closing the window quits")
     parser.add_argument("--debug", action="store_true", help="detailed log, incl. device frames")
+    # Hidden: for the package build scripts, not for users.
+    parser.add_argument("--self-test", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     if args.no_tray and (args.start_hidden or args.minimize_to_tray):
         parser.error("--no-tray can't be combined with --tray, --minimized or --minimize-to-tray")
@@ -54,4 +57,5 @@ def parse_args(
         tray=not args.no_tray,
         debug=args.debug or environ.get("LINUXBLASTER_LOG", "").lower() == "debug",
         notes=tuple(notes),
+        self_test=args.self_test,
     )
