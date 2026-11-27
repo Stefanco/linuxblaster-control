@@ -41,17 +41,74 @@ cd packaging/arch && makepkg -si
 
 Then unplug the G6 and plug it back in once, so the access rule applies.
 
-### From source (any distribution)
+The other packages are built in Docker containers (Docker must be installed;
+nothing is built on your system directly). Each script builds from the last git
+commit, then installs the result into a fresh container and checks it. The
+results land in `packaging/out/`.
 
-Needs Python ≥ 3.11, PySide6 and python-pyalsa (from your distribution, e.g.
-`python-pyalsa` on Arch, `python3-pyalsa` on Debian/Fedora). Then:
+### Debian 13 / Ubuntu 25.04 or newer
+
+```sh
+packaging/debian/build.sh
+sudo apt install ./packaging/out/linuxblaster-control_*_all.deb
+```
+
+Checked on Debian 13 and Ubuntu 25.10. Ubuntu 24.04 has no PySide6 packages:
+use the AppImage there. Unplug and replug the G6 once after installing.
+
+### Fedora
+
+```sh
+packaging/rpm/build.sh
+sudo dnf install ./packaging/out/linuxblaster-control-*.noarch.rpm
+```
+
+Checked on Fedora 45. Unplug and replug the G6 once after installing.
+
+### NixOS
+
+In your flake:
+
+```nix
+inputs.linuxblaster-control.url = "path:/path/to/linuxblaster_control";  # or a git URL
+
+# in the NixOS configuration
+imports = [ inputs.linuxblaster-control.nixosModules.default ];
+programs.linuxblaster-control.enable = true;
+# programs.linuxblaster-control.loadAudioDriverEarly = true;  # see "No sound after boot"
+```
+
+The module installs the app and the access rule. `packaging/nix/build.sh` builds
+and checks the package in a container; `nix run .` starts it from a checkout.
+
+### AppImage (any distribution)
+
+```sh
+packaging/appimage/build.sh
+chmod +x packaging/out/Linuxblaster_Control-*-x86_64.AppImage
+./packaging/out/Linuxblaster_Control-*-x86_64.AppImage
+```
+
+Bundles Python, Qt and pyalsa (about 130 MB); needs glibc 2.34 or newer. The
+desktop libraries Qt needs are normally installed already; on a minimal system
+you may need (Debian names) `libgl1 libegl1 libglib2.0-0 libfontconfig1
+libdbus-1-3 libxkbcommon0 libgssapi-krb5-2 libasound2`, and for X11 also
+`libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1
+libxcb-render-util0 libxcb-shape0 libxcb-xkb1`. The AppImage has no udev rule:
+use the **Allow access** button in the app once.
+
+### From source
+
+Needs Python ≥ 3.11, PySide6 and pyalsa from your distribution
+(`python-pyalsa` on Arch, `python3-pyalsa` on Debian/Ubuntu, `python3-alsa` on
+Fedora). Then:
 
 ```sh
 python -m linuxblaster_control
 ```
 
-Without python-pyalsa the app still works, but the mixer controls and Direct
-Mode are unavailable.
+Without pyalsa the app still works, but the mixer controls and Direct Mode are
+unavailable.
 
 ## Access to the device
 
