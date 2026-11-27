@@ -218,6 +218,14 @@ def test_mixer_changes_only_list_what_differs():
     assert mixer_changes(profile, {"capture_source": 0, "record_mic_volume": -10.0}) == {"capture_source": 1}
 
 
+def test_everything_is_written_while_the_reads_are_not_the_users_values():
+    profile = Profile({"bass": 0.0, "sbx": True, "capture_source": 1}, ())
+    sbx_off = state()
+    sbx_off.status = GlobalStatus(sbx=False, scout=False, noise_reduction=True)
+    assert device_changes(profile, sbx_off) == {"bass": 0.0, "sbx": True}
+    assert device_changes(profile, state(scout=True)) == {"bass": 0.0, "sbx": True}
+
+
 def test_scout_note():
     assert scout_note(Profile({"scout": True}, ()), state(scout=False))
     assert scout_note(Profile({"scout": False}, ()), state(scout=False)) is None
@@ -246,10 +254,13 @@ Scout Mode can't be set by software; a difference only produces a note.
 from linuxblaster_control.device.state import DeviceState
 from linuxblaster_control.profiles.format import BY_KEY, ENTRIES, Target
 from linuxblaster_control.profiles.profile import Profile, current_value, differences
+from linuxblaster_control.protocol.rules import user_values_readable
 
 
 def device_changes(profile: Profile, state: DeviceState) -> dict:
     wanted = {key: value for key, value in profile.values.items() if _is_device(key)}
+    if state.status is None or not user_values_readable(state.status):
+        return wanted  # reads show 0 (SBX off) or the Scout preset: can't compare
     current = {}
     for entry in ENTRIES:
         if _is_device(entry.key):
@@ -892,7 +903,8 @@ and add:
         return self._controller
 
     def closeEvent(self, event) -> None:
-        if self.hide_on_close:
+        # At log-out Qt closes all windows; refusing would cancel the log-out.
+        if self.hide_on_close and not QApplication.instance().isSavingSession():
             event.ignore()
             self.hide()
         else:

@@ -148,7 +148,8 @@ class MainWindow(QMainWindow):
         return self._controller
 
     def closeEvent(self, event) -> None:
-        if self.hide_on_close:
+        # At log-out Qt closes all windows; refusing would cancel the log-out.
+        if self.hide_on_close and not QApplication.instance().isSavingSession():
             event.ignore()
             self.hide()
         else:
