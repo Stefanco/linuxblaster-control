@@ -167,10 +167,13 @@ class DeviceWorker:
         self._fail_pending("not connected")
 
     def _try_connect(self) -> None:
-        result = self._connect(should_stop=self._is_stopping)
-        # Count the pause from the end of the attempt: connecting to a silent
-        # device takes several ping timeouts, longer than the retry interval.
-        self._last_attempt = self._clock()
+        try:
+            result = self._connect(should_stop=self._is_stopping)
+        finally:
+            # Count the pause from the end of the attempt: connecting to a silent
+            # device takes several ping timeouts, longer than the retry interval.
+            # Also when connect() raised, so a bug there can't make the thread spin.
+            self._last_attempt = self._clock()
         if isinstance(result, Connection):
             self._set_connection(result)
             return

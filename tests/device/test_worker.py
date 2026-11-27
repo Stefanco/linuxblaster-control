@@ -469,3 +469,18 @@ def test_output_write_reads_again_when_scout_changes_midway(worker, fake, events
     worker.step(timeout=0)
     assert last_state(events).status.scout is True
     assert len(param_reads(fake, since=sent_before)) == 2 * len(FEATURES)
+
+
+def test_a_connect_that_raises_is_still_paced(events):
+    attempts = []
+
+    def broken_connect(should_stop):
+        attempts.append(1)
+        raise ValueError("bug")
+
+    worker = DeviceWorker(events.append, connect=broken_connect, retry_interval=60)
+    with pytest.raises(ValueError):
+        worker.step(timeout=0)  # the thread logs this and steps again
+    worker.step(timeout=0)  # too early for another attempt
+    assert len(attempts) == 1
+    worker.close()
