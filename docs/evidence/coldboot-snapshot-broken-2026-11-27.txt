@@ -1,0 +1,181 @@
+== snapshot: after boot, before replug (no sound), 2026-11-27T13:00:53+01:00, uptime 101.98s
+== usb
+speed: 12
+version:  1.10
+bConfigurationValue: 1
+serial: AAAAAAAAAA1
+power/control: on
+power/runtime_status: active
+== kernel log G6
+Nov 27 12:59:14.006681 cachyos kernel: usb 5-1.1: new high-speed USB device number 3 using xhci_hcd
+Nov 27 12:59:14.007303 cachyos kernel: usb 5-1.1: New USB device found, idVendor=041e, idProduct=3256, bcdDevice=20.10
+Nov 27 12:59:14.007394 cachyos kernel: usb 5-1.1: New USB device strings: Mfr=1, Product=2, SerialNumber=11
+Nov 27 12:59:14.007483 cachyos kernel: usb 5-1.1: Product: Sound BlasterX G6
+Nov 27 12:59:14.007570 cachyos kernel: usb 5-1.1: Manufacturer: Creative Technology Ltd
+Nov 27 12:59:14.007660 cachyos kernel: usb 5-1.1: SerialNumber: AAAAAAAAAAX
+Nov 27 12:59:14.007666 cachyos kernel: input: Creative Technology Ltd Sound BlasterX G6 as /devices/pci0000:00/0000:00:08.3/0000:10:00.0/usb5/5-1/5-1.1/5-1.1:1.3/0003:041E:3256.0002/input/input2
+Nov 27 12:59:14.007920 cachyos kernel: hid-generic 0003:041E:3256.0002: input,hidraw1: USB HID v1.00 Device [Creative Technology Ltd Sound BlasterX G6] on usb-0000:10:00.0-1.1/input3
+Nov 27 12:59:14.008048 cachyos kernel: hid-generic 0003:041E:3256.0003: hiddev97,hidraw2: USB HID v1.00 Device [Creative Technology Ltd Sound BlasterX G6] on usb-0000:10:00.0-1.1/input4
+Nov 27 12:59:17.553905 cachyos kernel: usb 5-1.1: USB disconnect, device number 3
+Nov 27 12:59:18.234707 cachyos kernel: usb 5-1.1: new full-speed USB device number 9 using xhci_hcd
+Nov 27 12:59:18.311689 cachyos kernel: usb 5-1.1: New USB device found, idVendor=041e, idProduct=3256, bcdDevice=20.10
+Nov 27 12:59:18.329694 cachyos kernel: usb 5-1.1: New USB device strings: Mfr=1, Product=2, SerialNumber=11
+Nov 27 12:59:18.329967 cachyos kernel: usb 5-1.1: Product: Sound BlasterX G6
+Nov 27 12:59:18.330120 cachyos kernel: usb 5-1.1: Manufacturer: Creative Technology Ltd
+Nov 27 12:59:18.330260 cachyos kernel: usb 5-1.1: SerialNumber: AAAAAAAAAA1
+Nov 27 12:59:18.425687 cachyos kernel: input: Creative Technology Ltd Sound BlasterX G6 as /devices/pci0000:00/0000:00:08.3/0000:10:00.0/usb5/5-1/5-1.1/5-1.1:1.3/0003:041E:3256.000A/input/input9
+Nov 27 12:59:18.476694 cachyos kernel: hid-generic 0003:041E:3256.000A: input,hidraw1: USB HID v1.00 Device [Creative Technology Ltd Sound BlasterX G6] on usb-0000:10:00.0-1.1/input3
+Nov 27 12:59:18.482673 cachyos kernel: hid-generic 0003:041E:3256.000B: hiddev97,hidraw2: USB HID v1.00 Device [Creative Technology Ltd Sound BlasterX G6] on usb-0000:10:00.0-1.1/input4
+Nov 27 12:59:27.372668 my-pc kernel: usbcore: registered new interface driver snd-usb-audio
+Nov 27 12:59:36.596803 my-pc kernel: Modules linked in: tcp_dctcp tcp_htcp tcp_bbr snd_seq_dummy snd_hrtimer rfcomm snd_seq algif_hash algif_skcipher af_alg bnep vfat fat amd_atl amdgpu intel_rapl_msr intel_rapl_common snd_hda_codec_alc882 snd_hda_codec_realtek_lib snd_hda_codec_generic mt7921e snd_hda_codec_atihdmi snd_hda_codec_nvhdmi mt7921_common snd_hda_codec_hdmi btusb mt792x_lib btmtk mt76_connac_lib btbcm snd_hda_intel snd_usb_audio btintel mt76 snd_hda_codec kvm_amd btrtl snd_usbmidi_lib mac80211 snd_hda_core drm_panel_backlight_quirks snd_ump snd_intel_dspcfg amdxcp bluetooth kvm snd_intel_sdw_acpi snd_rawmidi gpu_sched snd_hwdep snd_seq_device cfg80211 drm_buddy irqbypass drm_suballoc_helper snd_pcm i2c_piix4 mousedev joydev apple_mfi_fastcharge gigabyte_wmi rapl drm_exec pcspkr mc k10temp igc wmi_bmof i2c_smbus rfkill snd_timer i2c_algo_bit ptp prom21_xhci libarc4 snd pps_core ip6t_REJECT gpio_amdpt soundcore nf_reject_ipv6 gpio_generic xt_hl mac_hid ip6t_rt ipt_REJECT nf_reject_ipv4 xt_LOG nf_log_syslog nft_limit xt_limit
+Nov 27 12:59:36.597133 my-pc kernel: Modules linked in: tcp_dctcp tcp_htcp tcp_bbr snd_seq_dummy snd_hrtimer rfcomm snd_seq algif_hash algif_skcipher af_alg bnep vfat fat amd_atl amdgpu intel_rapl_msr intel_rapl_common snd_hda_codec_alc882 snd_hda_codec_realtek_lib snd_hda_codec_generic mt7921e snd_hda_codec_atihdmi snd_hda_codec_nvhdmi mt7921_common snd_hda_codec_hdmi btusb mt792x_lib btmtk mt76_connac_lib btbcm snd_hda_intel snd_usb_audio btintel mt76 snd_hda_codec kvm_amd btrtl snd_usbmidi_lib mac80211 snd_hda_core drm_panel_backlight_quirks snd_ump snd_intel_dspcfg amdxcp bluetooth kvm snd_intel_sdw_acpi snd_rawmidi gpu_sched snd_hwdep snd_seq_device cfg80211 drm_buddy irqbypass drm_suballoc_helper snd_pcm i2c_piix4 mousedev joydev apple_mfi_fastcharge gigabyte_wmi rapl drm_exec pcspkr mc k10temp igc wmi_bmof i2c_smbus rfkill snd_timer i2c_algo_bit ptp prom21_xhci libarc4 snd pps_core ip6t_REJECT gpio_amdpt soundcore nf_reject_ipv6 gpio_generic xt_hl mac_hid ip6t_rt ipt_REJECT nf_reject_ipv4 xt_LOG nf_log_syslog nft_limit xt_limit
+== /proc/asound/G6/stream0
+Creative Technology Ltd Sound BlasterX G6 at usb-0000:10:00.0-1.1, full speed : USB Audio
+
+Playback:
+  Status: Stop
+  Interface 1
+    Altset 1
+    Format: S24_3LE
+    Channels: 2
+    Endpoint: 0x01 (1 OUT) (ASYNC)
+    Rates: 48000
+    Bits: 24
+    Channel map: FL FR
+    Sync Endpoint: 0x81 (1 IN)
+    Sync EP Interface: 1
+    Sync EP Altset: 1
+    Implicit Feedback Mode: No
+
+Capture:
+  Status: Stop
+  Interface 2
+    Altset 1
+    Format: S24_3LE
+    Channels: 2
+    Endpoint: 0x82 (2 IN) (ASYNC)
+    Rates: 48000
+    Bits: 24
+    Channel map: FL FR
+== amixer -c G6 contents
+numid=19,iface=MIXER,name='PCM Capture Source'
+  ; type=ENUMERATED,access=rw------,values=1,items=4
+  ; Item #0 'Line In'
+  ; Item #1 'External Mic'
+  ; Item #2 'S/PDIF In'
+  ; Item #3 'What U Hear'
+  : values=0
+numid=11,iface=MIXER,name='Line In Capture Switch'
+  ; type=BOOLEAN,access=rw------,values=1
+  : values=on
+numid=12,iface=MIXER,name='Line In Capture Volume'
+  ; type=INTEGER,access=rw---R--,values=2,min=0,max=57,step=0
+  : values=48,48
+  | dBminmax-min=-48.00dB,max=9.00dB
+numid=3,iface=MIXER,name='Line In Playback Switch'
+  ; type=BOOLEAN,access=rw------,values=1
+  : values=on
+numid=4,iface=MIXER,name='Line In Playback Volume'
+  ; type=INTEGER,access=rw---R--,values=2,min=0,max=146,step=0
+  : values=128,128
+  | dBminmax-min=-64.00dB,max=9.00dB
+numid=13,iface=MIXER,name='External Mic Capture Switch'
+  ; type=BOOLEAN,access=rw------,values=1
+  : values=on
+numid=14,iface=MIXER,name='External Mic Capture Volume'
+  ; type=INTEGER,access=rw---R--,values=2,min=0,max=57,step=0
+  : values=48,48
+  | dBminmax-min=-48.00dB,max=9.00dB
+numid=5,iface=MIXER,name='External Mic Playback Switch'
+  ; type=BOOLEAN,access=rw------,values=1
+  : values=off
+numid=6,iface=MIXER,name='External Mic Playback Volume'
+  ; type=INTEGER,access=rw---R--,values=2,min=0,max=146,step=0
+  : values=122,122
+  | dBminmax-min=-64.00dB,max=9.00dB
+numid=15,iface=MIXER,name='S/PDIF In Capture Switch'
+  ; type=BOOLEAN,access=rw------,values=1
+  : values=on
+numid=16,iface=MIXER,name='S/PDIF In Capture Volume'
+  ; type=INTEGER,access=rw---R--,values=2,min=0,max=57,step=0
+  : values=48,48
+  | dBminmax-min=-48.00dB,max=9.00dB
+numid=7,iface=MIXER,name='S/PDIF In Playback Switch'
+  ; type=BOOLEAN,access=rw------,values=1
+  : values=on
+numid=8,iface=MIXER,name='S/PDIF In Playback Volume'
+  ; type=INTEGER,access=rw---R--,values=2,min=0,max=146,step=0
+  : values=128,128
+  | dBminmax-min=-64.00dB,max=9.00dB
+numid=9,iface=MIXER,name='Speaker Playback Switch'
+  ; type=BOOLEAN,access=rw------,values=1
+  : values=on
+numid=10,iface=MIXER,name='Speaker Playback Volume'
+  ; type=INTEGER,access=rw---R--,values=2,min=0,max=128,step=0
+  : values=0,0
+  | dBminmax-min=-64.00dB,max=0.00dB
+numid=17,iface=MIXER,name='What U Hear Capture Switch'
+  ; type=BOOLEAN,access=rw------,values=1
+  : values=on
+numid=18,iface=MIXER,name='What U Hear Capture Volume'
+  ; type=INTEGER,access=rw---R--,values=2,min=0,max=57,step=0
+  : values=48,48
+  | dBminmax-min=-48.00dB,max=9.00dB
+numid=2,iface=PCM,name='Capture Channel Map'
+  ; type=INTEGER,access=r--v-R--,values=2,min=0,max=36,step=0
+  : values=0,0
+  | container
+    | chmap-fixed=FL,FR
+numid=1,iface=PCM,name='Playback Channel Map'
+  ; type=INTEGER,access=r--v-R--,values=2,min=0,max=36,step=0
+  : values=0,0
+  | container
+    | chmap-fixed=FL,FR
+== pactl sinks
+0	alsa_output.pci-0000_01_00.1.hdmi-stereo	module-alsa-card.c	s16le 2ch 44100Hz	SUSPENDED
+1	alsa_output.pci-0000_0f_00.6.iec958-stereo	module-alsa-card.c	s16le 2ch 44100Hz	SUSPENDED
+2	alsa_output.usb-Creative_Technology_Ltd_Sound_BlasterX_G6_AAAAAAAAAA1-00.analog-stereo	module-alsa-card.c	s24le 2ch 48000Hz	SUSPENDED
+default sink: alsa_output.usb-Creative_Technology_Ltd_Sound_BlasterX_G6_AAAAAAAAAA1-00.analog-stereo
+== G6 card
+	Name: alsa_card.usb-Creative_Technology_Ltd_Sound_BlasterX_G6_AAAAAAAAAA1-00
+		input:analog-stereo: Analog Stereo Input (sinks: 0, sources: 1, priority: 65, available: yes)
+		input:iec958-stereo: Digital Stereo (IEC958) Input (sinks: 0, sources: 1, priority: 55, available: yes)
+		output:analog-stereo: Analog Stereo Output (sinks: 1, sources: 0, priority: 6500, available: yes)
+		output:analog-stereo+input:analog-stereo: Analog Stereo Duplex (sinks: 1, sources: 1, priority: 6565, available: yes)
+		output:analog-stereo+input:iec958-stereo: Analog Stereo Output + Digital Stereo (IEC958) Input (sinks: 1, sources: 1, priority: 6555, available: yes)
+		output:iec958-stereo: Digital Stereo (IEC958) Output (sinks: 1, sources: 0, priority: 5500, available: yes)
+		output:iec958-stereo+input:analog-stereo: Digital Stereo (IEC958) Output + Analog Stereo Input (sinks: 1, sources: 1, priority: 5565, available: yes)
+		output:iec958-stereo+input:iec958-stereo: Digital Stereo Duplex (IEC958) (sinks: 1, sources: 1, priority: 5555, available: yes)
+		off: Off (sinks: 0, sources: 0, priority: 0, available: yes)
+	Active Profile: output:analog-stereo+input:analog-stereo
+== user journal pipewire/wireplumber
+Nov 27 12:59:42.954027 my-pc kwin_wayland[1592]: Failed to connect PipeWire context
+Nov 27 12:59:44.468142 my-pc xdg-desktop-portal-kde[2087]: error: "Failed to connect to PipeWire" 0
+Nov 27 12:59:44.468153 my-pc xdg-desktop-portal-kde[2087]: received error while creating the stream "Failed to connect to PipeWire" Media monitor will not work.
+Nov 27 12:59:44.482482 my-pc /usr/lib/xdg-desktop-portal[1899]: Failed to connect to PipeWire: Couldn't connect to PipeWire
+Nov 27 12:59:44.500947 my-pc plasmashell[1604]: error: "Failed to connect to PipeWire" 0
+Nov 27 12:59:44.500953 my-pc plasmashell[1604]: received error while creating the stream "Failed to connect to PipeWire" Media monitor will not work.
+Nov 27 12:59:49.719663 my-pc xdg-desktop-portal-kde[2087]: error: "Failed to connect to PipeWire" 0
+Nov 27 12:59:49.719688 my-pc xdg-desktop-portal-kde[2087]: received error while creating the stream "Failed to connect to PipeWire" Media monitor will not work.
+Nov 27 12:59:49.752860 my-pc plasmashell[1604]: error: "Failed to connect to PipeWire" 0
+Nov 27 12:59:49.752867 my-pc plasmashell[1604]: received error while creating the stream "Failed to connect to PipeWire" Media monitor will not work.
+Nov 27 12:59:51.521408 my-pc kwin_wayland[1592]: Failed to connect PipeWire context
+Nov 27 12:59:51.521847 my-pc plasmashell[1604]: error creating screencast "Failed to connect PipeWire context"
+Nov 27 12:59:51.540868 my-pc kwin_wayland[1592]: Failed to connect PipeWire context
+Nov 27 12:59:51.541307 my-pc plasmashell[1604]: error creating screencast "Failed to connect PipeWire context"
+Nov 27 12:59:51.642683 my-pc kwin_wayland[1592]: Failed to connect PipeWire context
+Nov 27 12:59:51.643100 my-pc plasmashell[1604]: error creating screencast "Failed to connect PipeWire context"
+Nov 27 12:59:51.736240 my-pc kwin_wayland[1592]: Failed to connect PipeWire context
+Nov 27 12:59:51.737393 my-pc plasmashell[1604]: error creating screencast "Failed to connect PipeWire context"
+Nov 27 12:59:51.737777 my-pc kwin_wayland[1592]: Failed to connect PipeWire context
+Nov 27 12:59:51.739332 my-pc plasmashell[1604]: error creating screencast "Failed to connect PipeWire context"
+Nov 27 12:59:54.849857 my-pc xdg-desktop-portal-kde[2087]: error: "Failed to connect to PipeWire" 0
+Nov 27 12:59:54.849864 my-pc xdg-desktop-portal-kde[2087]: received error while creating the stream "Failed to connect to PipeWire" Media monitor will not work.
+Nov 27 12:59:54.850205 my-pc plasmashell[1604]: error: "Failed to connect to PipeWire" 0
+Nov 27 12:59:54.850210 my-pc plasmashell[1604]: received error while creating the stream "Failed to connect to PipeWire" Media monitor will not work.
+Nov 27 12:59:59.849788 my-pc plasmashell[1604]: error: "Failed to connect to PipeWire" 0
+Nov 27 12:59:59.849796 my-pc plasmashell[1604]: received error while creating the stream "Failed to connect to PipeWire" Media monitor will not work.
+Nov 27 12:59:59.850501 my-pc xdg-desktop-portal-kde[2087]: error: "Failed to connect to PipeWire" 0
+Nov 27 12:59:59.850506 my-pc xdg-desktop-portal-kde[2087]: received error while creating the stream "Failed to connect to PipeWire" Media monitor will not work.
+Nov 27 13:00:04.850162 my-pc plasmashell[1604]: error: "Failed to connect to PipeWire" 0
+Nov 27 13:00:04.850169 my-pc plasmashell[1604]: received error while creating the stream "Failed to connect to PipeWire" Media monitor will not work.

@@ -1,0 +1,41 @@
+== after replug (sound back), 2026-11-27T13:06:12+01:00
+speed: 480
+version:  2.00
+serial: AAAAAAAAAAX
+0	alsa_output.pci-0000_01_00.1.hdmi-stereo	module-alsa-card.c	s16le 2ch 44100Hz	SUSPENDED
+1	alsa_output.pci-0000_0f_00.6.iec958-stereo	module-alsa-card.c	s16le 2ch 44100Hz	SUSPENDED
+3	alsa_output.usb-Creative_Technology_Ltd_Sound_BlasterX_G6_AAAAAAAAAAX-00.analog-stereo	module-alsa-card.c	s32le 2ch 44100Hz	RUNNING
+default: alsa_output.usb-Creative_Technology_Ltd_Sound_BlasterX_G6_AAAAAAAAAAX-00.analog-stereo
+== authorized 0/1 test at 13:03:56 while in USB 1.1 mode (made it worse):
+Nov 27 13:03:57.728676 my-pc kernel: usb 5-1.1: 10:0: cannot get min/max values for control 2 (id 10)
+Nov 27 13:03:57.723672 my-pc kernel: usb 5-1.1: 10:0: failed to get current value for ch 0 (-22)
+Nov 27 13:03:57.742671 my-pc kernel: usb 5-1.1: 1:0: cannot get min/max values for control 2 (id 1)
+Nov 27 13:03:57.738675 my-pc kernel: usb 5-1.1: 1:0: failed to get current value for ch 0 (-22)
+Nov 27 13:03:57.729130 my-pc kernel: usb 5-1.1: [10] FU [Mic Playback Volume] ch = 2, val = 0/1/1
+Nov 27 13:04:02.929732 my-pc kernel: usb 5-1.1: 1:1: usb_set_interface failed (-32)
+Nov 27 13:03:57.735666 my-pc kernel: usb 5-1.1: 12:0: cannot get min/max values for control 2 (id 12)
+Nov 27 13:03:57.731672 my-pc kernel: usb 5-1.1: 12:0: failed to get current value for ch 0 (-22)
+Nov 27 13:03:57.736029 my-pc kernel: usb 5-1.1: [12] FU [IEC958 In Playback Volume] ch = 2, val = 0/1/1
+Nov 27 13:03:57.743120 my-pc kernel: usb 5-1.1: [1] FU [Speaker Playback Volume] ch = 2, val = 0/1/1
+Nov 27 13:03:57.873669 my-pc kernel: usb 5-1.1: 2:1: usb_set_interface failed (-32)
+Nov 27 13:03:57.750668 my-pc kernel: usb 5-1.1: 3:0: cannot get min/max values for control 2 (id 3)
+Nov 27 13:03:57.745667 my-pc kernel: usb 5-1.1: 3:0: failed to get current value for ch 0 (-22)
+Nov 27 13:03:57.751107 my-pc kernel: usb 5-1.1: [3] FU [Line Capture Volume] ch = 2, val = 0/1/1
+Nov 27 13:03:57.757673 my-pc kernel: usb 5-1.1: 4:0: cannot get min/max values for control 2 (id 4)
+Nov 27 13:03:57.752665 my-pc kernel: usb 5-1.1: 4:0: failed to get current value for ch 0 (-22)
+Nov 27 13:03:57.758105 my-pc kernel: usb 5-1.1: [4] FU [Mic Capture Volume] ch = 2, val = 0/1/1
+Nov 27 13:03:57.764666 my-pc kernel: usb 5-1.1: 5:0: cannot get min/max values for control 2 (id 5)
+Nov 27 13:03:57.760665 my-pc kernel: usb 5-1.1: 5:0: failed to get current value for ch 0 (-22)
+Nov 27 13:03:57.765087 my-pc kernel: usb 5-1.1: [5] FU [IEC958 In Capture Volume] ch = 2, val = 0/1/1
+Nov 27 13:03:57.771665 my-pc kernel: usb 5-1.1: 6:0: cannot get min/max values for control 2 (id 6)
+Nov 27 13:03:57.767665 my-pc kernel: usb 5-1.1: 6:0: failed to get current value for ch 0 (-22)
+Nov 27 13:03:57.772073 my-pc kernel: usb 5-1.1: [6] FU [Digital In Capture Volume] ch = 2, val = 0/1/1
+Nov 27 13:03:57.721676 my-pc kernel: usb 5-1.1: 9:0: cannot get min/max values for control 2 (id 9)
+Nov 27 13:03:57.716711 my-pc kernel: usb 5-1.1: 9:0: failed to get current value for ch 0 (-22)
+Nov 27 13:03:57.722151 my-pc kernel: usb 5-1.1: [9] FU [Line Playback Volume] ch = 2, val = 0/1/1
+Nov 27 13:03:57.779818 my-pc kernel: usb 5-1.1: authorized to connect
+Nov 27 13:03:57.721963 my-pc kernel: usb 5-1.1: Warning! Unlikely small volume range (=1), linear volume or custom curve?
+Nov 27 13:03:57.777552 my-pc kernel: usbhid 5-1.1:1.3: can't add hid device: -32
+Nov 27 13:03:57.777799 my-pc kernel: usbhid 5-1.1:1.3: probe with driver usbhid failed with error -32
+Nov 27 13:03:57.779550 my-pc kernel: usbhid 5-1.1:1.4: can't add hid device: -32
+Nov 27 13:03:57.779697 my-pc kernel: usbhid 5-1.1:1.4: probe with driver usbhid failed with error -32
