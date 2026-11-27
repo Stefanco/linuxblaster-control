@@ -40,6 +40,7 @@ def test_paths_that_need_escaping_are_refused(bad):
 
 
 def test_command_prefers_the_installed_launcher(monkeypatch):
+    monkeypatch.delenv("APPIMAGE", raising=False)  # not inside an AppImage
     monkeypatch.setattr(autostart.shutil, "which", lambda name: "/usr/bin/linuxblaster-control")
     assert autostart.app_command() == ["/usr/bin/linuxblaster-control"]
     monkeypatch.setattr(autostart.shutil, "which", lambda name: None)
