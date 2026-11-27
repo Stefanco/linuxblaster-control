@@ -13,7 +13,7 @@ import hashlib
 import sys
 from pathlib import Path
 
-from linuxblaster_control.device.hidraw import HidrawDevice, find_control_node
+from linuxblaster_control.tools.connect import open_g6
 from linuxblaster_control.tools.allowlist import AllowlistError, Query, parse_allowlist, select_queries
 from linuxblaster_control.tools.hexfmt import format_report
 
@@ -90,21 +90,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"allowlist: {error}", file=sys.stderr)
         return 1
 
-    node = find_control_node()
-    if node is None:
-        print("No Sound BlasterX G6 found.", file=sys.stderr)
-        return 1
-
-    try:
-        device = HidrawDevice.open(node)
-    except PermissionError:
-        print(f"No permission to open {node}. Install the udev rule first.", file=sys.stderr)
-        return 1
-    except OSError as error:
-        print(f"Cannot open {node}: {error}", file=sys.stderr)
-        return 1
-
-    with device:
+    with open_g6() as device:
         print("\n".join(run_queries(device, queries)))
     return 0
 
