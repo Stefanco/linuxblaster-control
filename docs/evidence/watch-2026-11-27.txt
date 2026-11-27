@@ -1,0 +1,5 @@
+connection: connected
+changed: bass=0, bass_level=0.5, crystalizer=0, crystalizer_level=0.5, dac_filter=fast minimum phase, dialog_plus=0, dialog_plus_level=0, eq=1, eq_125hz=3, eq_16khz=2, eq_1khz=0, eq_250hz=-2, eq_2khz=3, eq_31hz=2, eq_4khz=4, eq_500hz=-2, eq_62hz=3, eq_8khz=3, eq_preamp=0, noise_reduction=1, noise_reduction_level=0, output=Speakers, smart_volume=1, smart_volume_level=0.9, status=sbx off, scout on, noise reduction on, surround=0, surround_distance=80, surround_level=0.12
+changed: eq=0, eq_125hz=0, eq_16khz=0, eq_250hz=0, eq_2khz=0, eq_31hz=0, eq_4khz=0, eq_500hz=0, eq_62hz=0, eq_8khz=0, smart_volume=0, smart_volume_level=0, status=sbx off, scout off, noise reduction on
+changed: eq=1, eq_125hz=3, eq_16khz=2, eq_250hz=-2, eq_2khz=3, eq_31hz=2, eq_4khz=4, eq_500hz=-2, eq_62hz=3, eq_8khz=3, smart_volume=1, smart_volume_level=0.9, status=sbx off, scout on, noise reduction on
+changed: eq=0, eq_125hz=0, eq_16khz=0, eq_250hz=0, eq_2khz=0, eq_31hz=0, eq_4khz=0, eq_500hz=0, eq_62hz=0, eq_8khz=0, smart_volume=0, smart_volume_level=0, status=sbx off, scout off, noise reduction on
