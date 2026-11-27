@@ -97,4 +97,4 @@ def test_received_frames_are_logged(caplog):
             device.read_report(timeout=0.1)
     os.close(write_end)
     # An ack is 5a 02 LEN=0a + 10 payload bytes: status 00 is kept, the padding isn't.
-    assert "received 5a 02 0a 12 00 00 00 00 00 00 00 00\n" in caplog.text
+    assert "received 5a 02 0a 12" + " 00" * 9 + "\n" in caplog.text
