@@ -1,0 +1,8 @@
+original: {'surround': 1.0, 'dialog_plus': 1.0, 'smart_volume': 1.0, 'crystalizer': 1.0, 'eq_preamp': -4.0, 'eq_31hz': 4.0, 'eq_62hz': 4.0, 'eq_125hz': 2.0, 'eq_250hz': -1.0, 'eq_500hz': -2.0, 'eq_1khz': -1.0, 'eq_2khz': 1.0, 'eq_4khz': 3.0, 'eq_8khz': 3.0, 'eq_16khz': 2.0, 'eq': 1.0} sbx True
+EQ ON (telephone)
+eq off (normal)
+EQ ON (telephone)
+eq off (normal)
+EQ ON (telephone)
+eq off (normal)
+restored | sbx True

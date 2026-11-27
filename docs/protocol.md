@@ -164,6 +164,19 @@ Not tested yet: 96:06 (Smart Volume mode, hint), 96:17 (Surround Distance per th
 Timing note: one write ack took longer than 0.5 s while audio was playing
 (`listen-crystalizer-2026-11-27.txt`). The session timeout is now 2 s.
 
+## Equalizer by ear (2026-11-27)
+
+With Surround, Dialog+, Smart Volume and Crystalizer off, a "telephone" curve (preamp -6;
+31/62 Hz -10, 125 -8, 250 -4, 500 +4, 1k/2k +10, 4k +4, 8k -8, 16k -10) was switched on and
+off every 4 s. The user clearly heard the thin, nasal sound with EQ on. Evidence:
+`docs/evidence/listen-eq-2026-11-27.txt`.
+
+- **The EQ (96:09 switch, 96:0a preamp, 96:0b–14 bands) works on Line/Optical Out: verified by ear.**
+- The band order is plausible (boosting 96:10/96:11 gave the mid-range "telephone" sound);
+  individual band frequencies are still not checked one by one.
+- With the ±4 dB "Metal" preset and Smart Volume, Surround, Dialog+ and Crystalizer at high levels,
+  the user could not tell a clear difference: Smart Volume evens out loudness and masks EQ changes.
+
 ## ALSA mixer (2026-11-27)
 
 The G6's USB-audio mixer (not HID), read and written with `python-pyalsa` through
