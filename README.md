@@ -81,6 +81,50 @@ linuxblaster-control [--apply-last | --apply-profile FILE]
 
 Starting the app a second time brings the running window to the front.
 
+## No sound after boot until replugging
+
+If the G6 only plays sound after you unplug it and plug it back in, it most
+likely started in its **USB 1.1 fallback mode**: when no audio driver talks to
+it within about 3.5 seconds after the PC starts, it drops off the bus and comes
+back as a simpler USB 1.1 device with another serial number. PipeWire treats
+that as a new device at a very low volume. This happens when the driver loads
+late, e.g. while the boot waits for a disk-encryption password. The app shows a
+message when it sees this mode.
+
+The fix is to load the driver (`snd-usb-audio`) from the initramfs, so it is
+there within the first seconds. It changes your boot files, so the packages
+don't do it for you. Details: [docs/evidence/coldboot-2026-11-27.md](docs/evidence/coldboot-2026-11-27.md).
+
+**mkinitcpio** (Arch, CachyOS, EndeavourOS, Manjaro) — tested:
+
+```sh
+echo 'MODULES+=(snd_usb_audio)' | sudo tee /etc/mkinitcpio.conf.d/20-sound-blaster-g6.conf
+sudo mkinitcpio -P        # CachyOS with Limine: sudo limine-mkinitcpio
+```
+
+Undo: `sudo rm /etc/mkinitcpio.conf.d/20-sound-blaster-g6.conf`, then rebuild the same way.
+
+**dracut** (Fedora, openSUSE) — not tested yet:
+
+```sh
+echo 'force_drivers+=" snd-usb-audio "' | sudo tee /etc/dracut.conf.d/20-sound-blaster-g6.conf
+sudo dracut --force
+```
+
+Undo: remove the file, `sudo dracut --force`.
+
+**initramfs-tools** (Debian, Ubuntu, Linux Mint) — not tested yet:
+
+```sh
+echo snd-usb-audio | sudo tee -a /etc/initramfs-tools/modules
+sudo update-initramfs -u
+```
+
+Undo: delete the `snd-usb-audio` line from `/etc/initramfs-tools/modules`, `sudo update-initramfs -u`.
+
+Then reboot without replugging. If there is sound and the app shows no USB 1.1
+message, it worked.
+
 ## Good to know
 
 - **Leaving Direct Mode** silences Line/Optical Out on the G6 until the output

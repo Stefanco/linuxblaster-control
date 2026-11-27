@@ -54,7 +54,7 @@ Full feature parity with the reference, in version 1:
 | Tray | Show/hide, lighting toggle, quit |
 | Access | In-app "Allow access" for installs without a packaged udev rule |
 | Packaging | pyproject + Arch PKGBUILD first; then .deb, .rpm, AppImage, Nix flake |
-| Cold boot | Optional helper, only if the problem is reproduced here (section 9.2) |
+| Cold boot | Reproduced and solved: driver in the initramfs (README, opt-in) + in-app warning (section 9.2) |
 
 A feature only ships as a normal control once it is **verified** (section 4).
 Unverified features are marked experimental or left out.
@@ -502,22 +502,21 @@ Built in this order:
 Every package installs the app, `.desktop` file, icon, udev rule and bundled
 AutoEq DB.
 
-### 9.2 Cold-boot helper
+### 9.2 Cold boot (result, 2026-11-27)
 
-Only built if the problem exists here.
+Reproduced on the user's PC: after every boot there was no sound until the G6
+was replugged. Cause (docs/evidence/coldboot-2026-11-27.md): the G6 falls back
+to a USB 1.1 mode (full speed, other serial) when no audio driver talks to it
+within ~3.5 s; `snd-usb-audio` loaded only after the disk-encryption prompt.
+PipeWire then sees a "new" device at −64 dB.
 
-1. Reproduce first: cold-boot several times and log whether the G6 answers a
-   ping and whether audio enumerates cleanly.
-2. If it never happens, the helper is dropped and this section notes the
-   result.
-3. If it does, design the smallest fix and review it on its own:
-   - triggered by udev, matching `041e:3256` only
-   - **no system-wide blacklist** of `snd-usb-audio`
-   - prefer a gentle re-enumeration (toggling the device's sysfs
-     `authorized` attribute) over a USB reset, if tests show it works
-   - its own install and uninstall scripts, plus a README on verifying and
-     removing it
-   - a separate opt-in install, never part of the normal packages
+- **Fix:** load `snd-usb-audio` from the initramfs. Documented in the README
+  for mkinitcpio (tested), dracut and initramfs-tools; opt-in, never installed
+  by the packages.
+- **In the app:** a message when the G6 is in the fallback mode
+  (`device/usb_mode.py`, `ui/usb_warning.py`).
+- **Rejected:** re-enumerating via sysfs `authorized` (made it worse: stalls,
+  PipeWire hung). No udev helper, no USB reset, no blacklist.
 
 ## 10. Error handling
 
