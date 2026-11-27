@@ -1036,6 +1036,20 @@ git commit -m "feat(device): connect with ping retries and full state read"
 > switch that turns SBX on, or a Scout button press), the worker reads all features again.
 > `DeviceState.values` holds what reads currently show; `rules.user_values_readable(status)` tells
 > whether those are the user's own settings.
+>
+> **Split for readability** (commit `f91ad76`, "refactor(device): split worker into queue, reads
+> and requests"). The code below lives in several small modules now:
+> - `device/request_queue.py`: `RequestQueue`, the pending requests (newest value wins) and the
+>   wake pipe. A request after close is logged and ignored instead of raising.
+> - `device/reads.py`: `read_all`, the `update_*` helpers, `apply_notifications`,
+>   `sbx_or_scout_changed` (moved from `connection.py`, which now only opens and connects).
+> - `device/requests.py`: `perform`, `read_back`, `needs_full_read`, `state_keys`, `REFRESH`,
+>   `FULL_READ_REQUESTS`, as plain functions over session and state.
+> - `device/worker.py`: the thread loop, the connection lifecycle and the events.
+>
+> Later fixes: the retry pause counts from the end of a connection attempt, `connect()` takes
+> `should_stop` and checks it between ping attempts (commit `2c92b08`), and `read_all` reads the
+> features once more when SBX or Scout switches while they are read (commit `12f1451`).
 
 The worker's `step()` does one round of work. The thread (Task 8) just calls it in a loop, so tests drive `step()` directly.
 
@@ -1657,3 +1671,14 @@ git commit -m "docs: live worker watch evidence"
 - `.venv/bin/pytest` passes.
 - The worker connects to the real G6, reads the full state and reports Scout button presses (Task 9 evidence).
 - No hardware writes were needed for this plan.
+
+## Notes for Plan 6 (UI)
+
+- The fake G6 doesn't simulate Scout-preset reads (while Scout is on, the real device reads the
+  Scout preset) or the zero reads of effect switches while SBX is off. UI tests that need those
+  must add them to the fake first.
+- The power-up quirk (the Scout bit is set while the Scout preset isn't active, see
+  `docs/protocol.md`) isn't reflected in `rules.user_values_readable(status)`: right after power-up
+  it can say the values aren't the user's own when they are.
+- `DeviceState.values` holds what reads currently show, not necessarily the user's own settings.
+  Use `rules.user_values_readable(status)` to tell before showing them as such.
