@@ -55,7 +55,7 @@ def from_state(state: DeviceState, mixer_values: dict) -> Profile:
         warnings.append("SBX is off, so the effect switches are saved as off (that is what the G6 reports).")
     values, missing = {}, []
     for entry in ENTRIES:
-        value = _current_value(entry, state, mixer_values)
+        value = current_value(entry, state, mixer_values)
         if value is None:
             missing.append(entry.key)
         else:
@@ -65,7 +65,8 @@ def from_state(state: DeviceState, mixer_values: dict) -> Profile:
     return Profile(values, tuple(warnings))
 
 
-def _current_value(entry, state: DeviceState, mixer_values: dict):
+def current_value(entry, state: DeviceState, mixer_values: dict):
+    """Our current value for one profile entry, or None if it isn't known."""
     if entry.target is Target.STATUS:
         return state.status.sbx if entry.key == "sbx" else state.status.scout
     if entry.target is Target.CHOICE:
