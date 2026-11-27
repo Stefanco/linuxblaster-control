@@ -9,11 +9,18 @@ import os
 import select
 
 from linuxblaster_control.protocol import commands
-from linuxblaster_control.protocol.features import FEATURES
+from linuxblaster_control.protocol.features import FEATURES, Kind
 from linuxblaster_control.protocol.frames import ACK_COMMAND, build_frame, parse_frame
 from linuxblaster_control.protocol.params import READ_PARAM, VALUE, WRITE_PARAM, Param
 
 ACK_REJECTED = 0x81
+SBX_BIT = 0x01
+SCOUT_BIT = 0x02
+# Switching an SBX effect on also switches SBX on (docs/protocol.md).
+SBX_EFFECT_SWITCHES = {f.param for f in FEATURES.values() if f.kind is Kind.SWITCH and f.group == "sbx"}
+# The real device follows a button press or output switch with batched `11`
+# reports of many values; a few are enough here.
+BATCH_PARAMS = [FEATURES[key].param for key in ("crystalizer", "eq", "noise_reduction")]
 
 
 class FakeG6:
@@ -23,12 +30,13 @@ class FakeG6:
         self.output = commands.OUTPUT_SPEAKERS
         self.filter = 0x01
         self.reject_writes = False
+        self.notify_before_ack = False  # True: a param write's value report comes before the ack
         self.silent = False  # True: accept requests but never answer
         self.unplugged = False
         self.written: list[bytes] = []
         self._queue: list[bytes] = []
         self._read_fd, self._write_fd = os.pipe()
-        self._closed = False
+        self.closed = False
 
     # --- the device interface (same as HidrawDevice) -----------------------
 
@@ -55,20 +63,29 @@ class FakeG6:
         return self._queue.pop(0).ljust(64, b"\x00")
 
     def close(self) -> None:
-        if not self._closed:
+        if not self.closed:
             os.close(self._read_fd)
             os.close(self._write_fd)
-            self._closed = True
+            self.closed = True
 
     # --- things a user does on the hardware --------------------------------
 
     def press_scout(self) -> None:
-        self.mask ^= 0x02
+        if self.mask & SCOUT_BIT:
+            self.mask &= ~SCOUT_BIT
+        else:
+            self.mask = (self.mask | SCOUT_BIT) & ~SBX_BIT  # Scout and SBX exclude each other
         self._push(self._mask_report())
+        self._push(self._value_report(*BATCH_PARAMS))
 
     def switch_output_on_device(self, code: int) -> None:
         self.output = code
         self._push(self._output_report())
+        self._push(self._value_report(*BATCH_PARAMS))
+
+    def report_values(self, *params: Param) -> None:
+        """Send a value report on its own, as when other software changes a value."""
+        self._push(self._value_report(*params))
 
     def unplug(self) -> None:
         self.unplugged = True
@@ -87,7 +104,10 @@ class FakeG6:
         if command == commands.GLOBAL and payload[0] == commands.GLOBAL_STATUS_MASK:
             return [self._mask_report()]
         if command == commands.GLOBAL and payload[0] == commands.GLOBAL_SBX_MASTER:
-            self.mask = (self.mask | 0x01) if payload[3] == 0x01 else (self.mask & ~0x01)
+            if payload[3] == 0x01:
+                self._switch_sbx_on()
+            else:
+                self.mask &= ~SBX_BIT
             return [self._ack(command), self._mask_report()]
         if command == commands.OUTPUT and payload[0] == commands.SUB_READ:
             return [self._output_report()]
@@ -105,11 +125,23 @@ class FakeG6:
         if self.reject_writes:
             return [self._ack(WRITE_PARAM, ACK_REJECTED)]
         self.params[param] = value
-        return [self._ack(WRITE_PARAM), self._value_report(param)]
+        notifications = [self._value_report(param)]
+        if param in SBX_EFFECT_SWITCHES and value == 1.0 and not self.mask & SBX_BIT:
+            self._switch_sbx_on()
+            notifications.append(self._mask_report())
+        if self.notify_before_ack:
+            return notifications + [self._ack(WRITE_PARAM)]
+        return [self._ack(WRITE_PARAM)] + notifications
 
-    def _value_report(self, param: Param) -> bytes:
-        value = VALUE.pack(self.params.get(param, 0.0))
-        return build_frame(READ_PARAM, bytes([0x01, 0x00, param.family, param.id]) + value)
+    def _switch_sbx_on(self) -> None:
+        self.mask = (self.mask | SBX_BIT) & ~SCOUT_BIT  # Scout and SBX exclude each other
+
+    def _value_report(self, *params: Param) -> bytes:
+        """A `11` report: count, 00, then (family, id, float32) per value."""
+        payload = bytes([len(params), 0x00])
+        for param in params:
+            payload += bytes([param.family, param.id]) + VALUE.pack(self.params.get(param, 0.0))
+        return build_frame(READ_PARAM, payload)
 
     def _mask_report(self) -> bytes:
         return build_frame(commands.GLOBAL, bytes([commands.GLOBAL_STATUS_MASK, 0xFF, 0xFF, self.mask]) + bytes(7))

@@ -7,6 +7,7 @@ Status (evidence in docs/protocol.md):
   EXPERIMENTAL  read/write checked, but the meaning is a guess
 """
 
+import math
 from dataclasses import dataclass
 from enum import Enum
 
@@ -39,6 +40,9 @@ class Feature:
     group: str  # "sbx", "eq" or "voice"
 
     def clamp(self, value: float) -> float:
+        # NaN would pass min/max unchanged and reach the device.
+        if not math.isfinite(value):
+            raise ValueError(f"{self.key}: {value} is not a number the device can take")
         return min(max(value, self.minimum), self.maximum)
 
 

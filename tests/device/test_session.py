@@ -183,3 +183,20 @@ def test_traffic_log_is_bounded():
     for _ in range(TRAFFIC_LIMIT):
         session.read_param(CRYSTALIZER)
     assert len(session.traffic) == TRAFFIC_LIMIT
+
+
+class TimeoutRecordingDevice:
+    def __init__(self):
+        self.timeouts = []
+
+    def read_report(self, timeout):
+        self.timeouts.append(timeout)
+        return None
+
+
+def test_drain_waits_for_the_sessions_quiet_time():
+    device = TimeoutRecordingDevice()
+    session = Session(device)
+    session.drain_quiet_time = 0.5
+    session.drain()
+    assert device.timeouts == [0.5]

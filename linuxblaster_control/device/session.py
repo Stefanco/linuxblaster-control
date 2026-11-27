@@ -21,7 +21,7 @@ from linuxblaster_control.protocol.params import (
     write_request,
 )
 
-DRAIN_QUIET_TIME = 0.02
+DRAIN_QUIET_TIME = 0.02  # seconds without a frame that count as "nothing more waiting"
 # Keep only the newest frames: the worker runs for hours.
 TRAFFIC_LIMIT = 500
 # A device that keeps sending must not hang drain() forever.
@@ -39,6 +39,8 @@ class Session:
         # Answers usually come within a few ms, so a long limit costs nothing.
         self.device = device
         self.timeout = timeout
+        # Read from the module here, not as a default argument, so tests can shorten it.
+        self.drain_quiet_time = DRAIN_QUIET_TIME
         self.notifications: list[Frame] = []
         self.traffic: deque[tuple[str, bytes]] = deque(maxlen=TRAFFIC_LIMIT)
         self.unparsed: list[bytes] = []
@@ -55,7 +57,7 @@ class Session:
         Stops after MAX_DRAIN_FRAMES frames.
         """
         for _ in range(MAX_DRAIN_FRAMES):
-            report = self.device.read_report(timeout=DRAIN_QUIET_TIME)
+            report = self.device.read_report(timeout=self.drain_quiet_time)
             if report is None:
                 return
             frame = self._read_frame(report)

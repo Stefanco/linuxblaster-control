@@ -20,7 +20,10 @@ class Connection(Enum):
 @dataclass
 class DeviceState:
     connection: Connection = Connection.NOT_FOUND
-    values: dict[str, float] = field(default_factory=dict)  # feature key -> value
+    # Feature key -> value: what reads currently show. While SBX is off,
+    # effect switches read 0; while Scout is on, reads show the Scout preset.
+    # Use rules.user_values_readable(status) to tell.
+    values: dict[str, float] = field(default_factory=dict)
     status: GlobalStatus | None = None
     output: int | None = None
     dac_filter: int | None = None

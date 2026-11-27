@@ -30,15 +30,25 @@ def describe(event: Event) -> str:
 def _value(state: DeviceState, key: str) -> str:
     if key == "status":
         status = state.status
+        if status is None:  # not read yet
+            return "unknown"
         return (
             f"sbx {_on(status.sbx)}, scout {_on(status.scout)}, "
             f"noise reduction {_on(status.noise_reduction)}"
         )
     if key == OUTPUT.key:
-        return OUTPUT.options.get(state.output, f"{state.output:#04x}")
+        return _choice(OUTPUT.options, state.output)
     if key == DAC_FILTER.key:
-        return DAC_FILTER.options.get(state.dac_filter, f"{state.dac_filter:#04x}")
+        return _choice(DAC_FILTER.options, state.dac_filter)
+    if key not in state.values:
+        return "unknown"
     return f"{state.values[key]:g}"
+
+
+def _choice(options: dict[int, str], code: int | None) -> str:
+    if code is None:  # not read yet
+        return "unknown"
+    return options.get(code, f"{code:#04x}")
 
 
 def _on(flag: bool) -> str:

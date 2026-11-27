@@ -1,3 +1,5 @@
+import math
+
 import pytest
 
 from linuxblaster_control.protocol.commands import DAC_FILTERS, OUTPUT_HEADPHONES, OUTPUT_SPEAKERS
@@ -67,3 +69,9 @@ def test_duplicate_keys_are_refused():
     feature = FEATURES["bass"]
     with pytest.raises(ValueError, match="duplicate"):
         _by_key([feature, feature])
+
+
+def test_clamp_refuses_values_that_are_not_finite():
+    for value in (math.nan, math.inf, -math.inf):
+        with pytest.raises(ValueError):
+            FEATURES["bass_level"].clamp(value)

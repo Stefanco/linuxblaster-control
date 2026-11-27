@@ -1,16 +1,22 @@
+import math
+import time
+
 import pytest
 
 from linuxblaster_control.device.connection import connect
 from linuxblaster_control.device.state import Connection
-from linuxblaster_control.device.worker import ConnectionChanged, DeviceWorker, StateChanged, WriteFailed
+from linuxblaster_control.device.worker import REFRESH, ConnectionChanged, DeviceWorker, StateChanged, WriteFailed
 from linuxblaster_control.protocol import commands
 from linuxblaster_control.protocol.features import FEATURES
-from linuxblaster_control.protocol.params import WRITE_PARAM, Param
+from linuxblaster_control.protocol.params import READ_PARAM, WRITE_PARAM, Param
 
 from tests.device.fake_g6 import FakeG6
 
 BASS = Param(0x96, 0x18)
 BASS_LEVEL = Param(0x96, 0x19)
+SURROUND = FEATURES["surround"].param  # the first feature a full read reads
+SBX_BIT, SCOUT_BIT = 0x01, 0x02
+TIMEOUT = 0.05  # the fake answers at once, so a short timeout only shortens silent-device tests
 
 
 @pytest.fixture
@@ -27,7 +33,7 @@ def events():
 
 @pytest.fixture
 def worker(fake, events):
-    worker = DeviceWorker(events.append, connect=lambda: connect(lambda: fake))
+    worker = DeviceWorker(events.append, connect=lambda: connect(lambda: fake, timeout=TIMEOUT, retry_delay=0))
     worker.step(timeout=0)  # connect
     events.clear()
     yield worker
@@ -40,6 +46,43 @@ def changed_keys(events):
         if isinstance(event, StateChanged):
             keys |= event.keys
     return keys
+
+
+def failures(events):
+    return [event for event in events if isinstance(event, WriteFailed)]
+
+
+def last_state(events):
+    return [event for event in events if isinstance(event, StateChanged)][-1].state
+
+
+def param_reads(fake, since=0):
+    return [r for r in fake.written[since:] if r[1] == READ_PARAM]
+
+
+def go_silent_after(fake, requests):
+    """The fake answers `requests` more requests, then stops answering."""
+    answer_limit = len(fake.written) + requests
+    original_write = fake.write_report
+
+    def write_report(payload):
+        fake.silent = len(fake.written) >= answer_limit
+        original_write(payload)
+
+    fake.write_report = write_report
+
+
+def unplug_after(fake, requests):
+    """The fake takes `requests` more requests, then is unplugged."""
+    unplug_at = len(fake.written) + requests
+    original_write = fake.write_report
+
+    def write_report(payload):
+        if len(fake.written) >= unplug_at:
+            fake.unplug()
+        original_write(payload)
+
+    fake.write_report = write_report
 
 
 def param_writes(fake, param):
@@ -126,3 +169,233 @@ def test_requests_fail_while_not_connected(events):
     assert ConnectionChanged(Connection.NOT_FOUND) in events
     assert WriteFailed("bass", "not connected") in events
     worker.close()
+
+
+# --- review fixes ---------------------------------------------------------------
+
+
+def test_timeout_during_a_reread_does_not_escape_step(worker, fake, events):
+    fake.switch_output_on_device(commands.OUTPUT_HEADPHONES)
+    fake.silent = True
+    worker.step(timeout=0)  # must not raise
+    assert ConnectionChanged(Connection.NOT_ANSWERING) in events
+
+
+def test_timeout_during_a_reread_keeps_a_device_that_answers_pings(worker, fake, events):
+    bass_read = bytes([0x01, BASS.family, BASS.id])
+    original_respond = fake._respond
+    fake._respond = lambda frame: [] if frame.payload[:3] == bass_read else original_respond(frame)
+    fake.switch_output_on_device(commands.OUTPUT_HEADPHONES)
+    worker.step(timeout=0)
+    assert not any(isinstance(e, ConnectionChanged) for e in events)
+
+
+def test_refresh_that_fails_midway_still_reports_what_changed(worker, fake, events):
+    fake.params[SURROUND] = 1.0
+    go_silent_after(fake, 4)  # output, DAC filter, status, surround
+    worker.refresh()
+    worker.step(timeout=0)
+    assert "surround" in changed_keys(events)
+    assert last_state(events).values["surround"] == 1.0
+
+
+def test_connect_that_fails_midway_still_reports_what_changed(fake, events):
+    go_silent_after(fake, 3)  # ping, output, DAC filter
+    worker = DeviceWorker(events.append, connect=lambda: connect(lambda: fake, timeout=TIMEOUT))
+    worker.step(timeout=0)
+    assert ConnectionChanged(Connection.NOT_ANSWERING) in events
+    assert {"output", "dac_filter"} <= changed_keys(events)
+    worker.close()
+
+
+def test_stale_notification_does_not_overwrite_a_fresh_read(worker, fake, events):
+    fake.params[BASS_LEVEL] = 0.2
+    fake.report_values(BASS_LEVEL)  # an old report, still waiting
+    fake.params[BASS_LEVEL] = 0.5  # changed since, without a report
+    worker.refresh()
+    worker.step(timeout=0)
+    assert last_state(events).values["bass_level"] == 0.5
+
+
+def test_stale_notification_before_a_write_does_not_win(worker, fake, events):
+    fake.notify_before_ack = True
+    fake.params[BASS_LEVEL] = 0.2
+    fake.report_values(BASS_LEVEL)
+    worker.set_feature("bass_level", 0.5)
+    worker.step(timeout=0)
+    assert last_state(events).values["bass_level"] == 0.5
+
+
+def test_writing_the_current_value_still_reports_the_key(worker, events):
+    worker.set_feature("bass", 0.0)  # already 0
+    worker.set_sbx(False)  # already off
+    worker.step(timeout=0)
+    assert {"bass", "status"} <= changed_keys(events)
+
+
+def test_failed_write_reports_the_key(worker, fake, events):
+    fake.reject_writes = True
+    worker.set_feature("bass", 1.0)
+    worker.step(timeout=0)
+    assert "bass" in changed_keys(events)
+
+
+def test_silent_device_after_a_write_fails_the_rest(worker, fake, events):
+    fake.silent = True
+    worker.set_feature("bass", 1.0)
+    worker.set_feature("eq_62hz", 3.0)
+    worker.step(timeout=0)
+    assert [e.key for e in failures(events)] == ["bass", "eq_62hz"]
+    assert failures(events)[1].message == "not answering"
+    assert ConnectionChanged(Connection.NOT_ANSWERING) in events
+
+
+def test_stopping_skips_the_rest_of_the_batch(fake, events):
+    armed = False
+
+    def on_event(event):
+        events.append(event)
+        if armed and isinstance(event, StateChanged) and "bass" in event.keys:
+            worker._stopping = True  # what stop() does first, from another thread
+
+    worker = DeviceWorker(on_event, connect=lambda: connect(lambda: fake))
+    worker.step(timeout=0)
+    armed = True
+    worker.set_feature("bass", 1.0)
+    worker.set_feature("eq_62hz", 3.0)
+    worker.step(timeout=0)
+    assert param_writes(fake, Param(0x96, 0x0C)) == []
+    worker.close()
+
+
+def test_unplug_mid_batch_fails_what_was_not_sent(fake, events):
+    armed = False
+
+    def on_event(event):
+        nonlocal armed
+        events.append(event)
+        if armed and isinstance(event, StateChanged) and "bass" in event.keys:
+            armed = False
+            unplug_after(fake, 0)
+            worker.set_feature("surround", 1.0)  # queued while the batch runs
+
+    worker = DeviceWorker(on_event, connect=lambda: connect(lambda: fake))
+    worker.step(timeout=0)
+    armed = True
+    for key in ("bass", "eq_62hz", "eq_preamp"):
+        worker.set_feature(key, 1.0)
+    worker.step(timeout=0)
+    assert ConnectionChanged(Connection.NOT_FOUND) in events
+    assert WriteFailed("eq_preamp", "disconnected") in events
+    assert WriteFailed("surround", "disconnected") in events
+    assert "eq_62hz" in changed_keys(events)  # being sent when it failed: the UI resyncs it
+    worker.close()
+
+
+def test_scout_press_reads_everything_again(worker, fake):
+    sent_before = len(fake.written)
+    fake.press_scout()
+    worker.step(timeout=0)
+    assert len(param_reads(fake, since=sent_before)) >= len(FEATURES)
+
+
+def test_sbx_write_reads_everything_again(worker, fake):
+    sent_before = len(fake.written)
+    worker.set_sbx(True)
+    worker.step(timeout=0)
+    assert len(param_reads(fake, since=sent_before)) >= len(FEATURES)
+
+
+def test_effect_switch_that_turns_sbx_on_reads_everything_again(worker, fake, events):
+    sent_before = len(fake.written)
+    worker.set_feature("crystalizer", 1.0)
+    worker.step(timeout=0)
+    assert fake.mask & SBX_BIT
+    assert last_state(events).status.sbx is True
+    assert len(param_reads(fake, since=sent_before)) >= len(FEATURES)
+
+
+def test_plain_write_does_not_read_everything_again(worker, fake):
+    sent_before = len(fake.written)
+    worker.set_feature("eq_62hz", 3.0)
+    worker.step(timeout=0)
+    assert len(param_reads(fake, since=sent_before)) == 1
+
+
+def test_requests_after_close_raise(worker):
+    worker.close()
+    with pytest.raises(RuntimeError, match="worker is stopped"):
+        worker.set_feature("bass", 1.0)
+
+
+def test_a_full_wake_pipe_does_not_block(worker):
+    for _ in range(70_000):  # more bytes than a pipe holds (64 KiB)
+        worker.set_feature("bass", 1.0)
+
+
+def test_connection_attempts_are_paced(events):
+    attempts = []
+
+    def not_found():
+        attempts.append(1)
+        return Connection.NOT_FOUND
+
+    worker = DeviceWorker(events.append, connect=not_found, retry_interval=60)
+    worker.step(timeout=0)
+    worker.set_feature("bass", 1.0)
+    worker.step(timeout=0)
+    worker.step(timeout=0)
+    assert len(attempts) == 1
+    assert WriteFailed("bass", "not connected") in events
+    worker.close()
+
+
+def test_retry_interval_zero_tries_every_step(events):
+    attempts = []
+
+    def not_found():
+        attempts.append(1)
+        return Connection.NOT_FOUND
+
+    worker = DeviceWorker(events.append, connect=not_found, retry_interval=0)
+    worker.step(timeout=0)
+    worker.step(timeout=0)
+    assert len(attempts) == 2
+    worker.close()
+
+
+def test_failed_refresh_is_not_reported_as_a_failed_write(worker, fake, events):
+    fake.silent = True
+    worker.refresh()
+    worker.step(timeout=0)
+    assert not any(e.key == REFRESH for e in failures(events))
+
+
+def test_unplug_while_connecting_is_not_found(fake, events):
+    unplug_after(fake, 2)  # ping, output
+    worker = DeviceWorker(events.append, connect=lambda: connect(lambda: fake))
+    worker.step(timeout=0)
+    assert ConnectionChanged(Connection.NOT_FOUND) in events
+    assert ConnectionChanged(Connection.NOT_ANSWERING) not in events
+    worker.close()
+
+
+def test_non_finite_values_are_refused(worker):
+    for value in (math.nan, math.inf):
+        with pytest.raises(ValueError):
+            worker.set_feature("bass_level", value)
+
+
+def test_requests_left_after_a_failed_reread_run_in_the_next_round(worker, fake, events):
+    surround_level_read = bytes([0x01, 0x96, 0x01])
+    original_respond = fake._respond
+    fake._respond = lambda frame: [] if frame.payload[:3] == surround_level_read else original_respond(frame)
+    worker.set_feature("crystalizer", 1.0)  # turns SBX on: full read, which times out
+    worker.set_feature("eq_62hz", 3.0)
+    worker.step(timeout=0)
+    assert ConnectionChanged(Connection.NOT_ANSWERING) not in events  # the ping still answers
+    fake._respond = original_respond
+    started = time.monotonic()
+    worker.step(timeout=5)  # must not wait: there is work queued
+    assert time.monotonic() - started < 1
+    assert fake.params[Param(0x96, 0x0C)] == 3.0

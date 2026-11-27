@@ -16,3 +16,14 @@ def test_describe_state_change():
 
 def test_describe_write_failed():
     assert describe(WriteFailed("bass", "not connected")) == "write failed: bass: not connected"
+
+
+def test_describe_state_that_is_not_known_yet():
+    text = describe(StateChanged(frozenset({"status", "output", "dac_filter"}), DeviceState()))
+    assert text == "changed: dac_filter=unknown, output=unknown, status=unknown"
+
+
+def test_describe_unknown_codes():
+    state = DeviceState(output=0x07, dac_filter=0x03)
+    text = describe(StateChanged(frozenset({"output", "dac_filter"}), state))
+    assert text == "changed: dac_filter=0x03, output=0x07"
