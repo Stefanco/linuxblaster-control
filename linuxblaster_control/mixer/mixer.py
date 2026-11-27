@@ -1,8 +1,17 @@
 """The G6 mixer: read every control, change one, notice changes made elsewhere.
 
-Talks to a backend (backend.PyAlsaBackend, or a fake in tests). ALSA calls
-are short, so the UI may call these directly; it watches `fds()` (e.g. with
-QSocketNotifier) and calls `handle_events()` when one becomes readable.
+Talks to a backend (backend.PyAlsaBackend, or a fake in tests).
+
+Threading: use a Mixer from one thread only. The UI thread is fine, because
+ALSA calls are short. Watch `fds()` with QSocketNotifier and call
+`handle_events()` when one becomes readable.
+
+Unplugging: the fds stay readable and `handle_events()` raises MixerError.
+On the first MixerError the caller must disable its notifiers and `close()`
+the mixer, then look for the card again later.
+
+Errors: `set()` raises MixerError (device problem) or ValueError (bad input),
+nothing else (KeyError for an unknown key aside).
 """
 
 import math
@@ -38,6 +47,9 @@ class Mixer:
         self._call(self._backend.handle_events)
         return self.read_all()
 
+    def close(self) -> None:
+        self._backend.close()
+
     def fds(self) -> list[int]:
         return self._backend.poll_fds()
 
@@ -59,19 +71,22 @@ class Mixer:
 
     def _write(self, control: MixerControl, value) -> None:
         if control.kind is MixerKind.VOLUME:
-            if not math.isfinite(value):
-                raise ValueError(f"{control.key}: {value} is not a volume")
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+                raise ValueError(f"{control.key}: {value!r} is not a volume")
             low, high = self.volume_range(control.key)
             self._call(self._backend.write_volume_db, control.element, control.capture, min(max(value, low), high))
         elif control.kind is MixerKind.SWITCH:
-            self._call(self._backend.write_switch, control.element, control.capture, bool(value))
+            if not isinstance(value, bool):
+                raise ValueError(f"{control.key}: {value!r} is not a bool")
+            self._call(self._backend.write_switch, control.element, control.capture, value)
         else:
             items = self.choice_items(control.key)
-            if value not in range(len(items)):
-                raise ValueError(f"{control.key}: {value} is not one of {len(items)} items")
+            if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value < len(items):
+                raise ValueError(f"{control.key}: {value!r} is not an index of {len(items)} items")
             self._call(self._backend.write_choice, control.element, value)
 
     def _store(self, key: str, value) -> set[str]:
+        # Exact comparison is safe: values are integer centi-dB / 100, not computed floats.
         if self.values.get(key) == value:
             return set()
         self.values[key] = value
@@ -80,7 +95,5 @@ class Mixer:
     def _call(self, function, *args):
         try:
             return function(*args)
-        except (ValueError, KeyError):
-            raise
-        except Exception as error:  # pyalsa raises several types (OSError, SystemError, ...)
+        except Exception as error:  # pyalsa raises OSError, KeyError (control gone), ValueError, ...
             raise MixerError(f"{function.__name__}: {error}") from error

@@ -51,7 +51,7 @@ class PyAlsaBackend:
         return value.get_tuple(info.type, info.count)[0]
 
     def write_choice(self, element: str, index: int) -> None:
-        info = self._info(element)
+        info = self._info(element)  # the G6's choice controls have count 1
         value = self._alsahcontrol.Value(info.element)
         value.set_tuple(info.type, (index,))
         value.write()
@@ -66,7 +66,12 @@ class PyAlsaBackend:
         self._controls.handle_events()
 
     def close(self) -> None:
-        self._mixer.free()
+        """Free the mixer and release the HControl. Safe to call twice."""
+        if self._mixer is not None:
+            self._mixer.free()
+            self._mixer = None
+        # HControl has no close method; dropping the reference lets pyalsa free it.
+        self._controls = None
 
     # --- helpers ----------------------------------------------------------------
 

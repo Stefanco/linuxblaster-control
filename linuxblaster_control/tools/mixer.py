@@ -51,7 +51,8 @@ def verify(mixer: Mixer, key: str, out: Callable[[str], None], hold: float = 0.0
             if verdict != "ok":
                 result = "mismatch"
             out(f"write {format_value(mixer, key, value)} -> read {format_value(mixer, key, read_back)}  {verdict}")
-            time.sleep(hold)
+            if hold:
+                time.sleep(hold)
     finally:
         mixer.set(key, original)
         out(f"restored: {format_value(mixer, key, mixer.values[key])}")
@@ -70,13 +71,16 @@ def main(argv: list[str] | None = None) -> int:
     from linuxblaster_control.mixer.backend import PyAlsaBackend
 
     mixer = Mixer(PyAlsaBackend(card))
-    mixer.read_all()
-    if args.verify:
-        return 0 if verify(mixer, args.verify, lambda line: print(line, flush=True), args.hold) == "ok" else 1
-    print(f"card {card}")
-    for line in describe(mixer):
-        print(line)
-    return 0
+    try:
+        mixer.read_all()
+        if args.verify:
+            return 0 if verify(mixer, args.verify, lambda line: print(line, flush=True), args.hold) == "ok" else 1
+        print(f"card {card}")
+        for line in describe(mixer):
+            print(line)
+        return 0
+    finally:
+        mixer.close()
 
 
 if __name__ == "__main__":

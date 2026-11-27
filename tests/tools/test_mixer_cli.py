@@ -35,3 +35,10 @@ def test_verify_can_hold_each_value(monkeypatch):
     monkeypatch.setattr("linuxblaster_control.tools.mixer.time.sleep", slept.append)
     verify(make_mixer(), "monitor_mic_switch", lambda line: None, hold=5.0)
     assert slept == [5.0, 5.0]
+
+
+def test_verify_does_not_sleep_without_hold(monkeypatch):
+    slept = []
+    monkeypatch.setattr("linuxblaster_control.tools.mixer.time.sleep", slept.append)
+    verify(make_mixer(), "monitor_mic_switch", lambda line: None)
+    assert slept == []

@@ -11,7 +11,9 @@ CHOICES = {
 
 
 class FakeBackend:
-    def __init__(self):
+    def __init__(self, step_db=None):
+        self.step_db = step_db  # like ALSA, round written volumes to this step
+        self.removed = set()  # elements that are "gone" (unplugged)
         self.volumes = {}  # (element, capture) -> dB
         self.switches = {}  # (element, capture) -> bool
         self.choices = {element: 0 for element in CHOICES}
@@ -22,40 +24,46 @@ class FakeBackend:
             elif control.kind is MixerKind.SWITCH:
                 self.switches[side] = True
         self.fail = False
+        self.closed = False
         self._read_fd, self._write_fd = os.pipe()
 
     # --- backend interface -----------------------------------------------
 
     def volume_range_db(self, element, capture):
+        self._maybe_fail(element)
         if element == "Speaker":
             return (-64.0, 0.0)
         return (-48.0, 9.0) if capture else (-64.0, 9.0)
 
     def read_volume_db(self, element, capture):
-        self._maybe_fail()
+        self._maybe_fail(element)
         return self.volumes[(element, capture)]
 
     def write_volume_db(self, element, capture, db):
-        self._maybe_fail()
+        self._maybe_fail(element)
+        if self.step_db:
+            low, high = self.volume_range_db(element, capture)
+            db = min(max(round(db / self.step_db) * self.step_db, low), high)
         self.volumes[(element, capture)] = db
 
     def read_switch(self, element, capture):
-        self._maybe_fail()
+        self._maybe_fail(element)
         return self.switches[(element, capture)]
 
     def write_switch(self, element, capture, on):
-        self._maybe_fail()
+        self._maybe_fail(element)
         self.switches[(element, capture)] = on
 
     def choice_items(self, element):
+        self._maybe_fail(element)
         return CHOICES[element]
 
     def read_choice(self, element):
-        self._maybe_fail()
+        self._maybe_fail(element)
         return self.choices[element]
 
     def write_choice(self, element, index):
-        self._maybe_fail()
+        self._maybe_fail(element)
         self.choices[element] = index
 
     def poll_fds(self):
@@ -66,10 +74,16 @@ class FakeBackend:
             os.read(self._read_fd, 1)
 
     def close(self):
-        os.close(self._read_fd)
-        os.close(self._write_fd)
+        if not self.closed:
+            os.close(self._read_fd)
+            os.close(self._write_fd)
+            self.closed = True
 
     # --- test helpers ------------------------------------------------------
+
+    def remove(self, element):
+        """Simulate unplug: reads and writes of this element raise KeyError."""
+        self.removed.add(element)
 
     def change_from_outside(self, element, capture, db):
         """Someone turned a knob or used another mixer app."""
@@ -81,6 +95,8 @@ class FakeBackend:
 
         return bool(select.select([self._read_fd], [], [], 0)[0])
 
-    def _maybe_fail(self):
+    def _maybe_fail(self, element):
+        if element in self.removed:
+            raise KeyError(element)
         if self.fail:
             raise OSError("device gone")
