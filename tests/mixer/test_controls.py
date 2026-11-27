@@ -22,3 +22,12 @@ def test_every_volume_has_a_switch():
     for key, control in MIXER_CONTROLS.items():
         if control.kind is MixerKind.VOLUME:
             assert key.removesuffix("_volume") + "_switch" in MIXER_CONTROLS
+
+
+def test_static_facts_for_the_ui():
+    assert MIXER_CONTROLS["speaker_volume"].volume_range == (-64.0, 0.0)
+    assert MIXER_CONTROLS["monitor_mic_volume"].volume_range == (-64.0, 9.0)
+    assert MIXER_CONTROLS["record_mic_volume"].volume_range == (-48.0, 9.0)
+    assert MIXER_CONTROLS["capture_source"].items == ("Line In", "External Mic", "S/PDIF In", "What U Hear")
+    assert MIXER_CONTROLS["clock_source"].items == ("DSP Clock", "Stereo Direct")
+    assert MIXER_CONTROLS["speaker_switch"].volume_range is None
