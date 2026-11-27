@@ -1,3 +1,4 @@
+import os
 import subprocess
 import sys
 
@@ -33,7 +34,21 @@ def test_asking_without_a_running_copy_fails(qtbot, tmp_path_factory):
 
 def test_a_lock_left_by_a_killed_copy_is_taken_over(qtbot, tmp_path_factory):
     runtime = tmp_path_factory.mktemp("si")
-    subprocess.run([sys.executable, "-c", LOCK_AND_DIE, str(runtime / "linuxblaster-control.lock")])
+    subprocess.run([sys.executable, "-c", LOCK_AND_DIE, str(runtime / f"linuxblaster-control-{os.getuid()}.lock")])
     instance = SingleInstance(runtime)
     assert instance.acquire()
+    instance.release()
+
+
+def test_names_include_the_user_id(tmp_path):
+    instance = SingleInstance(tmp_path)
+    assert instance._name.endswith(f"linuxblaster-control-{os.getuid()}.sock")
+
+
+def test_a_failed_listen_is_logged_but_still_the_only_copy(qtbot, tmp_path, caplog):
+    too_long = tmp_path / ("x" * 200)  # a socket path this long can't be listened on
+    too_long.mkdir()
+    instance = SingleInstance(too_long)
+    assert instance.acquire()
+    assert "Could not listen" in caplog.text
     instance.release()
