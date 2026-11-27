@@ -82,3 +82,12 @@ def test_bundled_profile_needs_no_download(tmp_path):
     fetch = FakeFetch({})
     assert profile_for(bundled, Cache(tmp_path), fetch) == bundled.profile
     assert fetch.calls == []
+
+
+def test_download_index_returns_entries_and_caches(tmp_path):
+    from linuxblaster_control.autoeq.update import download_index
+
+    cache = Cache(tmp_path)
+    entries = download_index(cache, FakeFetch({INDEX_URL: INDEX_TEXT}))
+    assert [entry.name for entry in entries] == ["Brand New"]
+    assert cache.get(INDEX_URL) == INDEX_TEXT

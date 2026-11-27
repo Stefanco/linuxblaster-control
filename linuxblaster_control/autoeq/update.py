@@ -13,18 +13,24 @@ ValueErrors; unreadable cache files raise OSError.
 from linuxblaster_control.autoeq.cache import Cache
 from linuxblaster_control.autoeq.database import Database, Entry
 from linuxblaster_control.autoeq.fetch import INDEX_MAX_BYTES, PROFILE_MAX_BYTES, fetch_text
-from linuxblaster_control.autoeq.index import parse_index
+from linuxblaster_control.autoeq.index import IndexEntry, parse_index
 from linuxblaster_control.autoeq.paths import BASE_URL, fixed_band_eq_url
 from linuxblaster_control.autoeq.profile import EqProfile, ProfileError, parse_fixed_band_eq
 
 INDEX_URL = BASE_URL + "INDEX.md"
 
 
-def update_index(database: Database, cache: Cache, fetch=fetch_text) -> int:
-    """Download the newest index. Returns how many headphones were added."""
+def download_index(cache: Cache, fetch=fetch_text) -> list[IndexEntry]:
+    """Download the newest index and cache it. Doesn't touch any database,
+    so it can run in a background thread."""
     text = fetch(INDEX_URL, INDEX_MAX_BYTES)
     cache.put(INDEX_URL, text)
-    return database.add_index(parse_index(text))
+    return parse_index(text)
+
+
+def update_index(database: Database, cache: Cache, fetch=fetch_text) -> int:
+    """Download the newest index. Returns how many headphones were added."""
+    return database.add_index(download_index(cache, fetch))
 
 
 def load_cached_index(database: Database, cache: Cache) -> int:
