@@ -92,6 +92,77 @@ Comparison with the values in `sbc_startup-01` (#314–#891, first value seen pe
 | different (7) | 95:14, 95:15, 95:17, 95:18, 95:19, 95:1a, 95:1b: ours 0, capture -3, -4, 2, 3, -3, 4, 5 | the capture values come right after the official software **wrote** these at startup (#490–#554, a mic-EQ-like preset `-3 -4 0 2 3 -3 4 5`; 95:16 = 0 in both). Our device was never written |
 | different (5) | 96:03 (0 vs 0.5), 96:04 (0 vs 1), 96:05 (0 vs 0.5), 96:07 (1 vs 0), 96:09 (0 vs 1) | user settings on the capture author's device (SBX effects / EQ on there; on ours 96:07 = 1 and EQ off) |
 
+## Write tests 2026-11-27
+
+`tools/verify_feature.py` on our device (read → write → read back → restore). Evidence:
+`docs/evidence/write-tests-2026-11-27.txt`, `write-tests-sbx-2026-11-27.txt`,
+`write-tests-output-2026-11-27.txt`. Every write was acked with status `00`, every read-back
+matched, every original value was restored.
+
+| Target | Address | Values written | Read back | Status |
+|---|---|---|---|---|
+| Crystalizer switch | 96:07 | 0, 1 | ok | **verified** (write) |
+| Crystalizer level (guess) | 96:08 | 0.25, 0.75 | ok | verified as writable; meaning experimental |
+| EQ switch | 96:09 | 1, 0 | ok | **verified** (write) |
+| EQ preamp (guess) | 96:0a | -3, 6, -6 | ok | verified writable over ±6; meaning experimental |
+| EQ 62 Hz | 96:0c | 3, -3, 12, -12 | ok | verified writable over ±12 |
+| 96:17 (bass crossover or surround distance) | 96:17 | 40, 10, 300 | ok | verified writable over 10–300; meaning unknown |
+| Noise reduction switch | 95:04 | 0, 1 | ok | **verified** (write) |
+| Noise reduction level | 95:05 | 0.19, 0.5, 1 | ok | verified writable over 0–1 |
+| SBX master | `26 07` | on, off | ok (via mask bit 0) | **verified** (write); read via mask bit 0 verified (see below) |
+| DAC filter | `6c 00` | 02, 04, 05, 01 | ok | **verified** (write) |
+| Output | `2c 00` | 04, 02 | ok | **verified** (write); `04` = the headphone output (the only other listed output) |
+
+## Status mask, Scout Mode and presets (verified 2026-11-27)
+
+Evidence: the write-test files above, `button-watch-scout-2026-11-27.txt`,
+`output-profile-investigation-2026-11-27.txt`, plus the user watching the device.
+
+- **Status mask bits** (`26 08`, payload byte 3): **bit 0 = SBX master**, **bit 1 = Scout Mode**
+  (a short press of the Scout button toggles it and the button's white LED ring follows),
+  **bit 2 = noise reduction (95:04)**. Bit 0 does *not* follow the EQ switch.
+- **Hardware buttons are reported unsolicited**: pressing Scout sends `26 08` with the new mask
+  and `11` reports, with no request from the host.
+- **SBX off** makes reads of the effect switches return 0 (96:07 read 0). **SBX on** brings the
+  stored values back (96:07 read 1 again). The device remembers effect settings while SBX is off.
+- **Writing an effect switch while SBX is off turns SBX on** (crystalizer write → mask `06`→`05`).
+- **Scout and SBX exclude each other**: SBX on cleared the Scout bit; Scout on keeps SBX off.
+- **Scout Mode is a preset.** While Scout is active, *reads* return the preset: EQ on (96:09 = 1),
+  bands 96:0b–14 = +2, +3, +3, −2, −2, 0, +3, +4, +3, +2, 96:04 = 1, 96:05 = 0.9. Scout off →
+  reads return the user values again. The `11` *notifications* after an output switch report the
+  user values, not the preset.
+- **Power-up quirk**: on first contact the mask had the Scout bit set, but the Scout LED was off and
+  the preset was not active (reads showed user values). Toggling Scout with the button fixed it.
+  The app should not assume the Scout bit alone means "preset active".
+- **Direct Mode** (manual: hold Scout 2 s) blinked briefly and fell back to Scout on this device.
+  Its mask bit is unknown. `39` stays excluded (open question 15).
+- **Output switch**: the device sends `2c 01 VV`, then 8 batched `11` reports (8 values each,
+  covering 95:00–2d, 96:01–1d, 96:70–72, 97:02), three `26 08` masks and `6e 01 00`.
+  Both outputs reported identical values (unconfigured device), so "separate settings per output"
+  is still unproven.
+- Final state after testing (user's choice): Speakers, SBX off, Scout off, DAC filter `01`, no effects.
+
+## Claims from the spec (§4.6)
+
+| # | Claim | Result | Evidence |
+|---|---|---|---|
+| 1 | Settings are kept per output | **not shown yet**: both outputs report identical values on this unconfigured device | output-profile-investigation |
+| 2 | SBX off remembers which effects were on | **confirmed** | write-tests-sbx (96:07 → 0 → 1) |
+| 3 | SBX on with nothing remembered turns Surround on | not tested (Surround address unknown) | — |
+| 4 | Writing an effect toggle while SBX is off turns SBX on | **confirmed** | write-tests (crystalizer, mask 06→05) |
+| 5 | Scout and SBX exclude each other | **confirmed** | write-tests, button-watch |
+| 6 | Mask bit 0 follows EQ | **refuted**: bit 0 = SBX master | eq_switch test sent no `26` report; sbx test |
+| 7 | Voice Clarity and Noise Reduction are one register | capture-derived only (both capture names write 95:04) | captures |
+| 8 | Mic boost only 0/10/20/30 dB | not tested (no `3c` writes yet) | — |
+| 9 | Lighting colour bytes A,B,G,R | not tested (`3a` not decoded) | — |
+| 10 | Recording source starts on Line In | not tested (ALSA, Plan 3) | — |
+| 11 | EQ preamp ±6, bands ±12, step 0.5 | **range confirmed** (endpoints accepted); step not tested | write-tests |
+| 12 | 96:17 range 10–300 | **confirmed** (10 and 300 accepted); meaning unknown | write-tests |
+| 13 | Noise reduction level scale 0–0.5 | **refuted**: 1.0 is accepted and read back | write-tests |
+| 14 | Multi-value `11` frames (2 + 6n) during output switch | **confirmed** (8 values per frame) | write-tests-output |
+| 15 | `26` frames can arrive before a write's ack | not determined (order vs. ack not logged) | — |
+| 16 | Ack status `80/81/83` = rejected | not tested (no write was rejected) | — |
+
 ## Frame layout
 
 The same layout is used in both directions:

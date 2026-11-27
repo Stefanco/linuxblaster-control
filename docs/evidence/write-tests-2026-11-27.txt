@@ -1,0 +1,95 @@
+== crystalizer (96:07; set_crystalizer_on/off #6)
+original: 1
+write 0 -> read 0  ok
+   notification 11: 01 00 96 07 00 00 00 00
+write 1 -> read 1  ok
+   notification 11: 08 00 96 00 00 00 00 00 96 07 00 00 80 3f 96 02 00 00 00 00 96 18 00 00 00 00 96 04 00 00 00 00 96 05 00 00 00 00 96 09 00 00 00 00 96 0a 00 00 00 00
+   notification 11: 08 00 96 0b 00 00 00 00 96 0c 00 00 00 00 96 0d 00 00 00 00 96 0e 00 00 00 00 96 0f 00 00 00 00 96 10 00 00 00 00 96 11 00 00 00 00 96 12 00 00 00 00
+   notification 26: 08 ff ff 05 00 00 00 00 00 00 00
+   notification 11: 04 00 96 13 00 00 00 00 96 14 00 00 00 00 96 09 00 00 00 00 96 07 00 00 80 3f
+restored: 1
+   notification 11: 01 00 96 07 00 00 80 3f
+
+== crystalizer_level (96:08; next to 96:07, 0.5 at startup #411)
+original: 0.5
+write 0.25 -> read 0.25  ok
+   notification 11: 01 00 96 08 00 00 80 3e
+write 0.75 -> read 0.75  ok
+   notification 11: 01 00 96 08 00 00 40 3f
+restored: 0.5
+   notification 11: 01 00 96 08 00 00 00 3f
+
+== eq_switch (96:09; set_eq_on/off #6)
+original: 0
+write 1 -> read 1  ok
+   notification 11: 01 00 96 09 00 00 80 3f
+write 0 -> read 0  ok
+   notification 11: 01 00 96 09 00 00 00 00
+restored: 0
+   notification 11: 01 00 96 09 00 00 00 00
+
+== eq_preamp (96:0a; range ±6 step 0.5 from 15 table)
+original: 0
+write -3 -> read -3  ok
+   notification 11: 01 00 96 0a 00 00 40 c0
+write 6 -> read 6  ok
+   notification 11: 01 00 96 0a 00 00 c0 40
+write -6 -> read -6  ok
+   notification 11: 01 00 96 0a 00 00 c0 c0
+restored: 0
+   notification 11: 01 00 96 0a 00 00 00 00
+
+== eq_62hz (96:0c; set_eq_62hz_0db #6; range ±12)
+original: 0
+write 3 -> read 3  ok
+   notification 11: 01 00 96 0c 00 00 40 40
+write -3 -> read -3  ok
+   notification 11: 01 00 96 0c 00 00 40 c0
+write 12 -> read 12  ok
+   notification 11: 01 00 96 0c 00 00 40 41
+write -12 -> read -12  ok
+   notification 11: 01 00 96 0c 00 00 40 c1
+restored: 0
+   notification 11: 01 00 96 0c 00 00 00 00
+
+== param_96_17 (96:17; range 10..300 step 0.5 from 15 table)
+original: 80
+write 40 -> read 40  ok
+   notification 11: 01 00 96 17 00 00 20 42
+write 10 -> read 10  ok
+   notification 11: 01 00 96 17 00 00 20 41
+write 300 -> read 300  ok
+   notification 11: 01 00 96 17 00 00 96 43
+restored: 80
+   notification 11: 01 00 96 17 00 00 a0 42
+
+== noise_reduction (95:04; set_noise_reduction_on/off-01 #6)
+original: 1
+write 0 -> read 0  ok
+   notification 26: 08 ff ff 01 00 00 00 00 00 00 00
+   notification 11: 02 00 95 04 00 00 00 00 95 04 00 00 00 00
+write 1 -> read 1  ok
+   notification 26: 08 ff ff 05 00 00 00 00 00 00 00
+   notification 11: 02 00 95 04 00 00 80 3f 95 04 00 00 80 3f
+restored: 1
+   notification 11: 01 00 95 04 00 00 80 3f
+
+== noise_reduction_level (95:05; set_mic_noise_reduction_level-01..03 #6)
+original: 0
+write 0.19 -> read 0.19  ok
+   notification 11: 01 00 95 05 5c 8f 42 3e
+write 0.5 -> read 0.5  ok
+   notification 11: 01 00 95 05 00 00 00 3f
+write 1 -> read 1  ok
+   notification 11: 01 00 95 05 00 00 80 3f
+restored: 0
+   notification 11: 01 00 95 05 00 00 00 00
+
+== dac_filter (6c 00; set_filter_* #6)
+original: 1
+write 2 -> read 2  ok
+write 4 -> read 4  ok
+write 5 -> read 5  ok
+write 1 -> read 1  ok
+restored: 1
+

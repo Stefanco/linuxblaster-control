@@ -1,0 +1,20 @@
+== sbx_master (26 07; set_sbx_on/off #6)
+MANUAL CHECK: status-mask bit 0 as SBX state is experimental; check the raw mask lines and confirm SBX state by ear/notifications
+original: 1
+status mask before test: 0x05
+write 1 -> read 1  ok
+status mask after write 1: 0x05
+write 0 -> read 0  ok
+   notification 11: 01 00 96 07 00 00 00 00
+status mask after write 0: 0x04
+restored: 1
+   notification 11: 01 00 96 07 00 00 80 3f
+status mask after restore: 0x05
+
+mask before 0x5
+mask after SBX off 0x4
+96:07 = 0.0
+notification 0x11 01 00 96 07 00 00 00 00
+status mask 0x6
+96:07 = 0.0
+output 0x2
