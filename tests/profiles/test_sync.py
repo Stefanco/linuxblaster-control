@@ -29,3 +29,13 @@ def test_scout_note():
     assert scout_note(Profile({"scout": True}, ()), state(scout=False))
     assert scout_note(Profile({"scout": False}, ()), state(scout=False)) is None
     assert scout_note(Profile({}, ()), state(scout=True)) is None
+
+
+def test_everything_is_written_while_the_reads_are_not_the_users_values():
+    # While SBX is off (switches read 0) or Scout is on (reads show the Scout
+    # preset), the reads can't be compared, so the whole device part is written.
+    profile = Profile({"bass": 0.0, "sbx": True, "capture_source": 1}, ())
+    sbx_off = state()
+    sbx_off.status = GlobalStatus(sbx=False, scout=False, noise_reduction=True)
+    assert device_changes(profile, sbx_off) == {"bass": 0.0, "sbx": True}
+    assert device_changes(profile, state(scout=True)) == {"bass": 0.0, "sbx": True}

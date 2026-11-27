@@ -3,15 +3,20 @@
 The device part (incl. SBX and the DAC filter) and the mixer part are
 separate, because the mixer can appear later than the device or not at all.
 Scout Mode can't be set by software; a difference only produces a note.
+While SBX is off or Scout is on, the reads are not the user's own values
+(rules.user_values_readable), so then the whole device part is written.
 """
 
 from linuxblaster_control.device.state import DeviceState
 from linuxblaster_control.profiles.format import BY_KEY, ENTRIES, Target
 from linuxblaster_control.profiles.profile import Profile, current_value, differences
+from linuxblaster_control.protocol.rules import user_values_readable
 
 
 def device_changes(profile: Profile, state: DeviceState) -> dict:
     wanted = {key: value for key, value in profile.values.items() if _is_device(key)}
+    if state.status is None or not user_values_readable(state.status):
+        return wanted
     current = {}
     for entry in ENTRIES:
         if _is_device(entry.key):
