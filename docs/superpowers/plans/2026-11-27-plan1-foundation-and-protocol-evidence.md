@@ -1138,6 +1138,8 @@ git commit -m "feat(tools): parse the reviewed query allowlist"
 
 ### Task 8: Probe CLI
 
+> Revised after code review: see commit 8c42513; the code in this task is the pre-review version.
+
 **Files:**
 - Create: `linuxblaster_control/tools/probe.py`
 - Test: `tests/tools/test_probe.py`
@@ -1368,7 +1370,16 @@ git commit -m "feat(packaging): add uaccess udev rule for the G6"
 
 Show the user `docs/evidence/query_allowlist.txt` and the matching rows in `docs/protocol.md`. Continue only after explicit approval of the allowlist.
 
-- [ ] **Step 4: Ask the user to install the rule**
+- [ ] **Step 4: Pin the reviewed allowlist hash**
+
+After approval, run `sha256sum docs/evidence/query_allowlist.txt` and set `REVIEWED_ALLOWLIST_SHA256` in `linuxblaster_control/tools/probe.py` to that hash. The probe refuses to send anything until this is set and while the file differs from it.
+
+```bash
+git add linuxblaster_control/tools/probe.py
+git commit -m "chore(probe): pin reviewed allowlist hash"
+```
+
+- [ ] **Step 5: Ask the user to install the rule**
 
 The user runs (with `!` in Claude Code so the output is visible). Replace `hidraw1`/`hidraw2` with the two G6 nodes if they differ (check `HID_ID` in each `/sys/class/hidraw/*/device/uevent`):
 
@@ -1378,7 +1389,7 @@ sudo udevadm control --reload
 sudo udevadm trigger --action=change /sys/class/hidraw/hidraw1 /sys/class/hidraw/hidraw2
 ```
 
-- [ ] **Step 5: Check access**
+- [ ] **Step 6: Check access**
 
 Run: `ls -l /dev/hidraw2 && getfacl -p /dev/hidraw2 | grep user:`
 Expected: an ACL entry `user:<login>:rw-`.
@@ -1390,7 +1401,7 @@ Expected: an ACL entry `user:<login>:rw-`.
 - [ ] **Step 1: Run the probe**
 
 ```bash
-.venv/bin/python -m linuxblaster_control.tools.probe | tee docs/evidence/probe-2026-11-27.txt
+.venv/bin/python -m linuxblaster_control.tools.probe --all | tee docs/evidence/probe-2026-11-27.txt
 ```
 
 Expected: one `>` line per allowlist entry, each followed by `<` reply lines. No traceback.
@@ -1406,7 +1417,7 @@ For each command where the live reply matches the capture's reply format, change
 - [ ] **Step 4: Run the full test suite**
 
 Run: `.venv/bin/pytest -v`
-Expected: 37 passed
+Expected: 50 passed
 
 - [ ] **Step 5: Commit**
 
@@ -1419,7 +1430,7 @@ git commit -m "docs: record first live-verified protocol facts"
 
 ## Done when
 
-- `.venv/bin/pytest` passes (37 tests).
+- `.venv/bin/pytest` passes (50 tests).
 - `docs/evidence/captures/` has a decoded dump of every reference capture.
 - `docs/protocol.md` documents the transport, the frame layout and the commands, each with status and evidence.
 - At least the ping/identify-type queries are `verified` from a live probe.
