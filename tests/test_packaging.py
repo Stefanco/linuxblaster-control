@@ -5,6 +5,11 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 PYPROJECT = tomllib.loads((REPO / "pyproject.toml").read_text())
+VERSION = PYPROJECT["project"]["version"]
+
+
+def packaging_text(*parts: str) -> str:
+    return (REPO / "packaging").joinpath(*parts).read_text()
 
 
 def test_licence_is_mit_and_shipped():
@@ -51,5 +56,4 @@ def test_menu_entry_is_valid():
 
 
 def test_arch_package_version_matches_the_project():
-    pkgbuild = (REPO / "packaging" / "arch" / "PKGBUILD").read_text()
-    assert f"pkgver={PYPROJECT['project']['version']}\n" in pkgbuild
+    assert f"pkgver={VERSION}\n" in packaging_text("arch", "PKGBUILD")
