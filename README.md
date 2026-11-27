@@ -4,6 +4,8 @@ A Linux desktop app for the **Creative Sound BlasterX G6** USB DAC/amp:
 SBX effects, the 10-band EQ with presets, AutoEq headphone corrections,
 the DAC filter, outputs and the G6's mixer — without Windows.
 
+How to use it: [user guide](docs/user-guide.md); all documentation: [docs/](docs/README.md).
+
 Written in Python and Qt (PySide6). Every device command it sends was
 checked on a real G6 first; see [docs/protocol.md](docs/protocol.md).
 
