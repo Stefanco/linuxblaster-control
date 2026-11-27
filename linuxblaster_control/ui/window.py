@@ -1,0 +1,130 @@
+"""The main window: navigation on the left, one pane at a time on the right.
+
+Until the G6 is connected, a page says what's wrong and what to do.
+"""
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QListWidget, QMainWindow, QScrollArea, QStackedWidget, QWidget
+
+from linuxblaster_control.device.state import Connection
+from linuxblaster_control.protocol.features import FEATURES, OUTPUT
+from linuxblaster_control.mixer.controls import MIXER_CONTROLS
+from linuxblaster_control.ui.availability import effect_availability
+from linuxblaster_control.ui.controller import DIRECT_MODE_ON
+from linuxblaster_control.ui.panes import MixerPane, PlaybackPane, RecordingPane, SbxPane
+
+CONNECTION_TEXT = {
+    Connection.NOT_FOUND: "No Sound BlasterX G6 found.\n\nConnect it with a USB data cable and switch it on. "
+    "The app connects by itself.",
+    Connection.NO_PERMISSION: "No permission to control the G6.\n\nInstall the access rule (see the README), "
+    "then unplug the G6 and plug it back in.",
+    Connection.NOT_ANSWERING: "The G6 is not answering.\n\nUnplug it and plug it back in.",
+}
+NAVIGATION = ["SBX & EQ", "Playback", "Recording", "Mixer"]
+
+
+def _on(flag: bool) -> str:
+    return "on" if flag else "off"
+
+
+class MainWindow(QMainWindow):
+    def __init__(self, controller):
+        super().__init__()
+        self.setWindowTitle("Linuxblaster Control")
+        self.sbx_pane = SbxPane(controller)
+        self.playback_pane = PlaybackPane(controller)
+        self.recording_pane = RecordingPane(controller)
+        self.mixer_pane = MixerPane(controller)
+        self.panes = [self.sbx_pane, self.playback_pane, self.recording_pane, self.mixer_pane]
+
+        self.nav = QListWidget()
+        self.nav.addItems(NAVIGATION)
+        self.nav.setFixedWidth(150)
+        self.stack = QStackedWidget()
+        for pane in self.panes:
+            scroll = QScrollArea()
+            scroll.setWidgetResizable(True)
+            scroll.setWidget(pane)
+            self.stack.addWidget(scroll)
+        self.nav.currentRowChanged.connect(self.stack.setCurrentIndex)
+        self.nav.setCurrentRow(0)
+
+        main = QWidget()
+        layout = QHBoxLayout(main)
+        layout.addWidget(self.nav)
+        layout.addWidget(self.stack, 1)
+
+        self.connection_page = QLabel()
+        self.connection_page.setTextFormat(Qt.TextFormat.PlainText)
+        self.connection_page.setWordWrap(True)
+        self.connection_page.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.pages = QStackedWidget()
+        self.pages.addWidget(self.connection_page)
+        self.pages.addWidget(main)
+        self.setCentralWidget(self.pages)
+
+        self.status_text = QLabel()
+        self.status_text.setTextFormat(Qt.TextFormat.PlainText)
+        self.statusBar().addPermanentWidget(self.status_text)
+
+        self._state = None
+        self._direct_mode = False
+        self.resize(900, 650)
+        self.show_connection(Connection.NOT_FOUND)
+
+    # --- slots for the bridges ---------------------------------------------------
+
+    def show_connection(self, connection: Connection) -> None:
+        if connection is Connection.CONNECTED:
+            self.pages.setCurrentIndex(1)
+        else:
+            self.connection_page.setText(CONNECTION_TEXT[connection])
+            self.pages.setCurrentIndex(0)
+        self.status_text.setText(f"G6: {connection.value}")
+
+    def show_device_state(self, keys, state) -> None:
+        self._state = state
+        for pane in self.panes:
+            pane.show_device(keys, state)
+        if "status" in keys and state.status is not None:
+            self.sbx_pane.show_status(state.status)
+        self._update_availability()
+        self._update_status_text()
+
+    def show_mixer_values(self, keys, values) -> None:
+        for pane in self.panes:
+            pane.show_mixer(keys, values)
+        if "clock_source" in keys:
+            self._direct_mode = values.get("clock_source") == DIRECT_MODE_ON
+            self._update_availability()
+            self._update_status_text()
+
+    def show_mixer_available(self, available: bool) -> None:
+        for pane in self.panes:
+            for control in pane.mixer_controls.values():
+                control.set_available(available)
+        self.playback_pane.set_mixer_available(available)
+
+    def show_write_failed(self, key: str, message: str) -> None:
+        label = FEATURES[key].label if key in FEATURES else MIXER_CONTROLS[key].label if key in MIXER_CONTROLS else key
+        self.statusBar().showMessage(f"Could not change {label}: {message}", 5000)
+
+    # --- helpers ---------------------------------------------------------------------
+
+    def _update_availability(self) -> None:
+        status = self._state.status if self._state is not None else None
+        self.sbx_pane.show_availability(effect_availability(status, self._direct_mode))
+
+    def _update_status_text(self) -> None:
+        state = self._state
+        if state is None or state.status is None:
+            return
+        parts = [
+            "G6: connected",
+            OUTPUT.options.get(state.output, "unknown output"),
+            f"SBX {_on(state.status.sbx)}",
+            f"Scout {_on(state.status.scout)}",
+        ]
+        if self._direct_mode:
+            parts.append("Direct Mode")
+        self.status_text.setText(" · ".join(parts))
