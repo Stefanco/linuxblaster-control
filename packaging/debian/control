@@ -1,0 +1,35 @@
+Source: linuxblaster-control
+Section: sound
+Priority: optional
+Maintainer: Linuxblaster Control <noreply@invalid>
+Build-Depends: debhelper-compat (= 13),
+               dh-python,
+               pybuild-plugin-pyproject,
+               python3-all,
+               python3-setuptools,
+               python3-pytest <!nocheck>,
+               python3-pytestqt <!nocheck>,
+               python3-pyside6.qtcore <!nocheck>,
+               python3-pyside6.qtgui <!nocheck>,
+               python3-pyside6.qtwidgets <!nocheck>,
+               python3-pyside6.qtnetwork <!nocheck>,
+               python3-pyside6.qttest <!nocheck>,
+               qt6-svg-plugins <!nocheck>,
+               desktop-file-utils <!nocheck>
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+
+Package: linuxblaster-control
+Architecture: all
+Depends: ${python3:Depends},
+         ${misc:Depends},
+         python3-pyside6.qtcore,
+         python3-pyside6.qtgui,
+         python3-pyside6.qtwidgets,
+         python3-pyside6.qtnetwork,
+         qt6-svg-plugins,
+         python3-pyalsa
+Description: control the Creative Sound BlasterX G6 USB DAC/amp
+ Desktop app for the Sound BlasterX G6: SBX effects, 10-band EQ with presets,
+ AutoEq headphone corrections, DAC filter, outputs and the G6's mixer.
+ Includes a udev rule that gives the logged-in user access to the device.

@@ -57,3 +57,8 @@ def test_menu_entry_is_valid():
 
 def test_arch_package_version_matches_the_project():
     assert f"pkgver={VERSION}\n" in packaging_text("arch", "PKGBUILD")
+
+
+def test_debian_version_matches_the_project():
+    first_line = packaging_text("debian", "changelog").splitlines()[0]
+    assert first_line.startswith(f"linuxblaster-control ({VERSION}) ")

@@ -1,0 +1,21 @@
+#!/usr/bin/make -f
+export PYBUILD_NAME = linuxblaster-control
+export QT_QPA_PLATFORM = offscreen
+PKG = debian/linuxblaster-control
+
+%:
+	dh $@ --buildsystem=pybuild
+
+# The tests need the whole source tree (they read packaging/), so they run
+# here against the source instead of pybuild's copy.
+override_dh_auto_test:
+ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+	python3 -m pytest -q -p no:cacheprovider
+	desktop-file-validate packaging/linuxblaster-control.desktop
+endif
+
+override_dh_auto_install:
+	dh_auto_install
+	install -Dm644 packaging/linuxblaster-control.desktop $(PKG)/usr/share/applications/linuxblaster-control.desktop
+	install -Dm644 linuxblaster_control/ui/icon.svg $(PKG)/usr/share/icons/hicolor/scalable/apps/linuxblaster-control.svg
+	install -Dm644 packaging/70-linuxblaster-control.rules $(PKG)/usr/lib/udev/rules.d/70-linuxblaster-control.rules
