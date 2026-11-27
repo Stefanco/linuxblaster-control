@@ -172,7 +172,8 @@ Switches use 0.0 = off and 1.0 = on.
    or one of the capture names is misleading. Needs a live read test.
 2. **95:04 is named both "noise reduction" and "voice clarity"** (same bytes in both capture sets). It
    may be one switch with two UI names. The voice-clarity captures have no replies.
-3. **`06 01`**: its reply echoes the request, so we cannot tell a read from a set. Not allowlisted.
+3. **`06 01` (ping)**: its reply echoes the request. Allowlisted after user review (2026-11-27) as the
+   connection check: an echo is what a ping should do, and it is the only command a cold-boot check needs.
 4. **`3a` family**: reads and writes share the command byte and differ only by sub-command. The
    lighting interpretation is a guess. Not allowlisted until sub-commands are better understood.
 5. **`6e`**: unknown, seen once as a query and once as a notification. Not allowlisted.
@@ -191,3 +192,10 @@ Switches use 0.0 = off and 1.0 = on.
     UAC2 clock/sample-rate requests that these captures did not record.
 13. Behaviour on bad input (unknown command, wrong length): only status `81` for `39 04/05` is known.
 14. Timing: does the device ever drop a request if the host does not wait for the reply?
+15. **`39` family deliberately excluded (decision 2026-11-27).** The official software sends `39 01 02`
+    and `39 01 01` at startup (`sbc_startup-01`). The reference's docs (hint only, unverified) call
+    `39` "Direct Mode" (bypass of all processing) with `39 01 01` as a "commit", one byte away from
+    `39 01 02`. It is not needed for control or for cold-boot handling (the reference's cold-boot
+    helper uses only the `06` ping + USB reset). **Revisit if** audio processing seems stuck/bypassed,
+    effects have no audible result, the device misbehaves after a cold boot that ping + reset don't
+    fix, or the app works only after the official software initialised the device.

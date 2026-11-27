@@ -3,11 +3,11 @@
 # Only commands the official software sends at startup without changing settings.
 # Payload = the 64-byte HID output report content (no hidraw report-ID prefix); trailing zeros omitted.
 # Frame = 5a CMD LEN PAYLOAD. A read answers with the same CMD byte; writes answer with a 02 ack.
+ping | 5a 06 01 01 | sbc_startup-01 #36 -> #38 and #108 -> #110 (reply echoes the request); connection check, also used for cold-boot checks
 info_05 | 5a 05 | sbc_startup-01 #8 -> #10 (5a 05 04 1f), identical 6x (#80, #156, #236, #696, #808)
 info_10 | 5a 10 | sbc_startup-01 #12 -> #14 (5a 10 08 ef 67 74), identical 6x
 info_20 | 5a 20 | sbc_startup-01 #16 -> #18 (5a 20 04 97), identical 6x
 info_30 | 5a 30 | sbc_startup-01 #20 -> #22 (5a 30 04 30 01 10), identical 6x
-info_39_02 | 5a 39 01 02 | sbc_startup-01 #24 -> #26 (5a 39 09 02 20 64 02 04), identical 6x
 firmware_version | 5a 07 01 02 | sbc_startup-01 #44 -> #45 (ASCII "2.1.250903.1324"), sent 9x, identical replies
 param_ranges | 5a 15 01 | sbc_startup-01 #40 -> #42 (min/max/step table for 96:0a, 96:0b, 96:17), identical 6x
 read_param_96_07 | 5a 11 03 01 96 07 | sbc_startup-01 #406 -> #407 (crystalizer switch value 0.0); same read after every set_crystalizer_* write

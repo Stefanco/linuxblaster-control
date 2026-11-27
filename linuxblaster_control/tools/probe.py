@@ -22,7 +22,7 @@ DEFAULT_ALLOWLIST = Path(__file__).resolve().parents[2] / "docs" / "evidence" / 
 
 # Set this to the SHA-256 (hex) of the allowlist file after the user reviews it.
 # Any later change to the list requires updating this constant in a reviewed commit.
-REVIEWED_ALLOWLIST_SHA256 = ""
+REVIEWED_ALLOWLIST_SHA256 = "7734981758c1c6cfddb424c6aca4c839782d26e414dcb6fcc8380c6c8613a089"
 
 
 def sha256_of(text: str) -> str:
