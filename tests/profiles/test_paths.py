@@ -29,3 +29,23 @@ def test_last_profile_ignores_garbage(monkeypatch, tmp_path):
     (tmp_path / "linuxblaster").mkdir()
     (tmp_path / "linuxblaster" / "last_profile").write_text("  \n")
     assert last_profile() is None
+
+
+def test_last_profile_must_be_an_existing_absolute_file(monkeypatch, tmp_path):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    (tmp_path / "linuxblaster").mkdir()
+    marker = tmp_path / "linuxblaster" / "last_profile"
+    marker.write_text(str(tmp_path / "gone.json"))
+    assert last_profile() is None
+    marker.write_text("relative.json")
+    assert last_profile() is None
+    marker.write_text(str(tmp_path))  # a directory
+    assert last_profile() is None
+
+
+def test_remember_last_profile_leaves_no_temporary_file(monkeypatch, tmp_path):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    profile = tmp_path / "x.json"
+    profile.write_text("{}")
+    remember_last_profile(profile)
+    assert sorted(path.name for path in (tmp_path / "linuxblaster").iterdir()) == ["last_profile"]

@@ -14,6 +14,8 @@ Compatible with the Linuxblaster Control reference app's profiles (same folder, 
 
 - Folder: `$XDG_DATA_HOME/linuxblaster/profiles/` (default `~/.local/share/linuxblaster/profiles/`); the path of the last loaded or saved profile is in `$XDG_DATA_HOME/linuxblaster/last_profile`.
 - `value` is a number, or `null` when it couldn't be read.
+- Saving writes a temporary file, syncs it, then renames it over the target, so a profile is never half written. Saved files get mode `0o644` (like the reference app's files; profiles are not secret).
+- Mixer volumes are compared with a tolerance of half a step (0.5 dB), because ALSA snaps them to its steps.
 - Value scales in the file:
 
 | Kind | File value | Our value |

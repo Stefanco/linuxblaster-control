@@ -1,3 +1,5 @@
+import math
+
 import pytest
 
 from linuxblaster_control.profiles.format import (
@@ -74,3 +76,23 @@ def test_sbx_and_scout():
 def test_out_of_range_values_are_refused(key, value):
     with pytest.raises(ValueError):
         from_file(BY_KEY[key], value, RANGES)
+
+
+def test_huge_integer_is_not_a_number():
+    with pytest.raises(ValueError, match="not a number"):
+        from_file(BY_KEY["eq_62hz"], 10**400, RANGES)
+
+
+def test_bass_level_negative_zero_has_positive_sign():
+    value = from_file(BY_KEY["bass_level"], -0.0, RANGES)
+    assert value == 0.0 and math.copysign(1, value) == 1
+
+
+def test_fraction_with_an_empty_range_is_refused():
+    with pytest.raises(ValueError):
+        to_file(BY_KEY["monitor_line_in_volume"], 0.0, {"monitor_line_in_volume": (5.0, 5.0)})
+
+
+def test_nos_filter_message():
+    with pytest.raises(ValueError, match="NOS filter is not supported"):
+        from_file(BY_KEY["dac_filter"], 2.0, RANGES)

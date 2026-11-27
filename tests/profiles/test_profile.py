@@ -1,4 +1,6 @@
 import json
+import math
+import os
 
 import pytest
 
@@ -6,6 +8,7 @@ from linuxblaster_control.device.state import DeviceState
 from linuxblaster_control.profiles.profile import (
     Profile,
     ProfileFileError,
+    MAX_WARNINGS,
     differences,
     from_state,
     load,
@@ -130,3 +133,79 @@ def test_differences_ignore_tiny_float_noise():
     current = from_state(device_state(), mixer_values())
     wanted = Profile({**current.values, "eq_62hz": 3.0000001}, ())
     assert differences(wanted, current) == {}
+
+
+def test_differences_allow_half_a_mixer_step():
+    current = Profile({"monitor_mic_volume": -27.5, "eq_62hz": 3.0}, ())
+    snapped = Profile({"monitor_mic_volume": -27.5 + 0.4, "eq_62hz": 3.0}, ())
+    assert differences(snapped, current) == {}
+    assert differences(Profile({"monitor_mic_volume": -26.8}, ()), current) == {"monitor_mic_volume": -26.8}
+    assert differences(Profile({"eq_62hz": 3.01}, ()), current) == {"eq_62hz": 3.01}  # other kinds stay strict
+
+
+def test_saving_before_the_status_is_read_is_refused():
+    state = device_state()
+    state.status = None
+    with pytest.raises(ProfileFileError, match="hasn't been read"):
+        from_state(state, mixer_values())
+
+
+def test_unread_settings_are_reported_once():
+    state = device_state()
+    state.dac_filter = None
+    values = mixer_values()
+    del values["capture_source"]
+    profile = from_state(state, values)
+    missing = [note for note in profile.warnings if "could not be read" in note]
+    assert len(missing) == 1
+    assert missing[0].startswith("2 settings could not be read and were left out: ")
+    assert "dac_filter" in missing[0] and "capture_source" in missing[0]
+
+
+def test_huge_integer_in_a_file_skips_the_entry(tmp_path):
+    path = tmp_path / "p.json"
+    path.write_text('{"features": [{"id": "Eq62Hz", "value": 1' + "0" * 400 + '}, {"id": "Eq31Hz", "value": 2.0}]}')
+    profile = load(path, RANGES)
+    assert profile.values == {"eq_31hz": 2.0}
+    assert len(profile.warnings) == 1
+
+
+def test_duplicate_ids_warn_and_the_last_wins(tmp_path):
+    path = write(tmp_path, [{"id": "Eq62Hz", "value": 1.0}, {"id": "Eq62Hz", "value": 2.0}])
+    profile = load(path, RANGES)
+    assert profile.values == {"eq_62hz": 2.0}
+    assert len(profile.warnings) == 1 and "Eq62Hz" in profile.warnings[0]
+
+
+def test_warnings_are_capped(tmp_path):
+    path = write(tmp_path, [{"id": f"New{number}", "value": 1.0} for number in range(MAX_WARNINGS + 5)])
+    warnings = load(path, RANGES).warnings
+    assert len(warnings) == MAX_WARNINGS + 1
+    assert warnings[-1] == "\u2026 and 5 more"
+
+
+def test_negative_zero_is_loaded_as_positive_zero(tmp_path):
+    path = write(tmp_path, [{"id": "BassLevel", "value": -0.0}])
+    assert math.copysign(1, load(path, RANGES).values["bass_level"]) == 1
+
+
+def test_saved_file_is_world_readable(tmp_path):
+    path = tmp_path / "p.json"
+    save(from_state(device_state(), mixer_values()), path, RANGES)
+    assert os.stat(path).st_mode & 0o777 == 0o644
+
+
+def test_failed_save_leaves_no_temporary_file(tmp_path, monkeypatch):
+    def fail(*args, **kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(os, "replace", fail)
+    with pytest.raises(OSError):
+        save(from_state(device_state(), mixer_values()), tmp_path / "p.json", RANGES)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_unserialisable_value_leaves_no_file(tmp_path):
+    with pytest.raises(ValueError):
+        save(Profile({"eq_62hz": float("nan")}, ()), tmp_path / "p.json", RANGES)
+    assert list(tmp_path.iterdir()) == []

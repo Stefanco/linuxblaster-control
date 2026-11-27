@@ -11,11 +11,12 @@ from pathlib import Path
 
 from linuxblaster_control.device.connection import Connected, connect
 from linuxblaster_control.device.reads import read_all
+from linuxblaster_control.device.session import DeviceError
 from linuxblaster_control.device.state import DeviceState
 from linuxblaster_control.mixer.card import find_g6_card
 from linuxblaster_control.mixer.controls import MIXER_CONTROLS, MixerKind
-from linuxblaster_control.mixer.mixer import Mixer
-from linuxblaster_control.profiles.profile import differences, from_state, load, save
+from linuxblaster_control.mixer.mixer import Mixer, MixerError
+from linuxblaster_control.profiles.profile import ProfileFileError, differences, from_state, load, save
 
 
 def describe_differences(changes: dict) -> list[str]:
@@ -45,10 +46,15 @@ def _read_current() -> tuple[DeviceState, Mixer]:
     card = find_g6_card()
     if card is None:
         sys.exit("No G6 sound card found.")
+    # Imported here because pyalsa is an optional system package.
     from linuxblaster_control.mixer.backend import PyAlsaBackend
 
     mixer = Mixer(PyAlsaBackend(card))
-    mixer.read_all()
+    try:
+        mixer.read_all()
+    except BaseException:
+        mixer.close()  # the caller never gets the mixer, so it can't close it
+        raise
     return state, mixer
 
 
@@ -62,6 +68,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("file", type=Path)
     args = parser.parse_args(argv)
 
+    try:
+        return _run(args)
+    except (ProfileFileError, MixerError, DeviceError, OSError) as error:
+        sys.exit(f"{args.command} failed: {error}")
+
+
+def _run(args) -> int:
     state, mixer = _read_current()
     try:
         ranges = _volume_ranges(mixer)

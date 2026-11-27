@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from linuxblaster_control.device.state import DeviceState
+from linuxblaster_control.mixer.controls import MIXER_CONTROLS, MixerKind
 from linuxblaster_control.profiles.format import (
     BY_FILE_ID,
     ENTRIES,
@@ -22,7 +23,12 @@ from linuxblaster_control.profiles.format import (
     to_file,
 )
 
+from linuxblaster_control.protocol.rules import user_values_readable
+
 MAX_FILE_BYTES = 1_000_000  # a real profile is a few KB
+MAX_WARNINGS = 20  # a broken file shouldn't flood the screen
+VOLUME_TOLERANCE = 0.5  # dB: ALSA snaps mixer volumes to steps of 0.5 or 1 dB
+DEFAULT_TOLERANCE = 1e-3  # float32 on the device
 
 
 class ProfileFileError(ValueError):
@@ -37,26 +43,30 @@ class Profile:
 
 def from_state(state: DeviceState, mixer_values: dict) -> Profile:
     """The current settings as a profile."""
-    if state.status is not None and state.status.scout:
+    if state.status is None:
+        raise ProfileFileError("The G6's state hasn't been read yet.")
+    if state.status.scout:
         raise ProfileFileError(
             "Turn Scout Mode off before saving: while it is on, the G6 reports "
             "the Scout preset instead of your settings."
         )
     warnings = []
-    if state.status is not None and not state.status.sbx:
+    if not user_values_readable(state.status):  # Scout is already refused, so SBX is off
         warnings.append("SBX is off, so the effect switches are saved as off (that is what the G6 reports).")
-    values = {}
+    values, missing = {}, []
     for entry in ENTRIES:
         value = _current_value(entry, state, mixer_values)
-        if value is not None:
+        if value is None:
+            missing.append(entry.key)
+        else:
             values[entry.key] = value
+    if missing:
+        warnings.append(f"{len(missing)} settings could not be read and were left out: {', '.join(missing)}.")
     return Profile(values, tuple(warnings))
 
 
 def _current_value(entry, state: DeviceState, mixer_values: dict):
     if entry.target is Target.STATUS:
-        if state.status is None:
-            return None
         return state.status.sbx if entry.key == "sbx" else state.status.scout
     if entry.target is Target.CHOICE:
         return state.dac_filter
@@ -71,20 +81,30 @@ def save(profile: Profile, path: Path, volume_ranges: dict) -> None:
         for entry in ENTRIES
         if entry.key in profile.values
     ]
-    text = json.dumps({"features": features}, indent=2)
+    text = json.dumps({"features": features}, indent=2, allow_nan=False)
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=".profile-")
-    with os.fdopen(handle, "w", encoding="utf-8") as file:
-        file.write(text)
-    os.replace(temporary, path)  # never leaves a half-written profile
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as file:
+            file.write(text)
+            file.flush()
+            os.fsync(file.fileno())
+        os.chmod(temporary, 0o644)  # mkstemp makes it 0o600; profiles aren't secret
+        os.replace(temporary, path)  # never leaves a half-written profile
+    except BaseException:
+        os.unlink(temporary)
+        raise
 
 
 def load(path: Path, volume_ranges: dict) -> Profile:
     items = _read_items(Path(path))
-    values, warnings = {}, []
+    values, warnings, seen = {}, [], set()
     for item in items:
         file_id, number = item["id"], item["value"]
+        if file_id in seen:
+            warnings.append(f"{file_id} appears more than once; the last value is used.")
+        seen.add(file_id)
         if number is None:
             continue  # couldn't be read when it was saved
         if file_id in NEVER_STORED:
@@ -101,6 +121,8 @@ def load(path: Path, volume_ranges: dict) -> Profile:
             values[entry.key] = from_file(entry, number, volume_ranges)
         except ValueError as error:
             warnings.append(f"{error}; skipped.")
+    if len(warnings) > MAX_WARNINGS:
+        warnings[MAX_WARNINGS:] = [f"\u2026 and {len(warnings) - MAX_WARNINGS} more"]
     return Profile(values, tuple(warnings))
 
 
@@ -117,6 +139,7 @@ def _read_items(path: Path) -> list[dict]:
         if not isinstance(item, dict) or not isinstance(item.get("id"), str) or "value" not in item:
             raise ProfileFileError(f"{path.name}: an entry is not an id/value pair")
         value = item["value"]
+        # Out-of-range numbers (huge ints too) are skipped one by one in load().
         if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float))):
             raise ProfileFileError(f"{path.name}: {item['id']} has a value that is not a number")
     return data["features"]
@@ -126,13 +149,15 @@ def differences(wanted: Profile, current: Profile) -> dict:
     """The values in `wanted` that differ from `current` (missing counts as different)."""
     changes = {}
     for key, value in wanted.values.items():
-        if key not in current.values or not _same(value, current.values[key]):
+        if key not in current.values or not _same(key, value, current.values[key]):
             changes[key] = value
     return changes
 
 
-def _same(a, b) -> bool:
+def _same(key: str, a, b) -> bool:
     if isinstance(a, bool) or isinstance(b, bool):
         return a == b
-    # float32 on the device, mixer steps of 0.5 dB: anything closer is the same setting
-    return math.isclose(a, b, abs_tol=1e-3)
+    control = MIXER_CONTROLS.get(key)
+    is_volume = control is not None and control.kind is MixerKind.VOLUME
+    # A volume saved by the reference may fall between steps; the device snaps it.
+    return math.isclose(a, b, abs_tol=VOLUME_TOLERANCE if is_volume else DEFAULT_TOLERANCE)

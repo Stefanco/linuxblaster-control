@@ -113,20 +113,38 @@ def to_file(entry: Entry, value, volume_ranges: dict[str, tuple[float, float]]) 
         return float(value - 1)
     if entry.scale is Scale.FRACTION:
         low, high = volume_ranges[entry.key]
+        if high == low:
+            raise ValueError(f"{entry.file_id}: the volume range is empty")
         return (value - low) / (high - low)
     return float(value)  # bools become 0.0 / 1.0
 
 
+MAX_NUMBER = 1e300  # anything bigger is a mistake, and would overflow later arithmetic
+
+
+def as_number(file_id: str, value) -> float:
+    """A JSON number as a float. Raises ValueError for anything else (huge ints and NaN included)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{file_id}: {value!r} is not a number")
+    try:
+        number = float(value)  # a 400-digit int raises OverflowError here
+    except OverflowError:
+        number = math.inf
+    if not abs(number) <= MAX_NUMBER:  # also false for NaN
+        raise ValueError(f"{file_id}: the value is not a number")
+    return number
+
+
 def from_file(entry: Entry, number: float, volume_ranges: dict[str, tuple[float, float]]):
     """The number in the file -> our value. Raises ValueError if it is not allowed."""
-    if isinstance(number, bool) or not isinstance(number, (int, float)) or not math.isfinite(number):
-        raise ValueError(f"{entry.file_id}: {number!r} is not a number")
+    number = as_number(entry.file_id, number)
     if entry.target is Target.STATUS:
         return _switch(entry, number)
     if entry.target is Target.CHOICE:
         code = _whole(entry, number) + 1
         if code not in DAC_FILTERS:
-            raise ValueError(f"{entry.file_id}: filter {number:g} is not supported")
+            what = "the NOS filter" if code == 3 else f"filter {number:g}"
+            raise ValueError(f"{entry.file_id}: {what} is not supported")
         return code
     if entry.target is Target.MIXER:
         return _mixer_value(entry, number, volume_ranges)
@@ -135,7 +153,7 @@ def from_file(entry: Entry, number: float, volume_ranges: dict[str, tuple[float,
 
 def _device_value(entry: Entry, number: float) -> float:
     feature = FEATURES[entry.key]
-    value = number / 2 if entry.scale is Scale.DOUBLED else float(number)
+    value = (number / 2 if entry.scale is Scale.DOUBLED else float(number)) + 0.0  # + 0.0 turns -0.0 into 0.0
     if feature.kind is Kind.SWITCH:
         return float(_switch(entry, value))
     if not feature.minimum <= value <= feature.maximum:
@@ -149,13 +167,14 @@ def _mixer_value(entry: Entry, number: float, volume_ranges):
         return _switch(entry, number)
     if kind is MixerKind.CHOICE:
         index = _whole(entry, number)
+        # A first line of defence; Mixer checks again against the device's real items.
         if not 0 <= index < 4:  # the G6's recording source has 4 items
             raise ValueError(f"{entry.file_id}: item {index} does not exist")
         return index
     if not 0.0 <= number <= 1.0:
         raise ValueError(f"{entry.file_id}: {number:g} is not a fraction 0..1")
     low, high = volume_ranges[entry.key]
-    return low + number * (high - low)
+    return low + number * (high - low) + 0.0  # + 0.0 turns -0.0 into 0.0
 
 
 def _switch(entry: Entry, number: float) -> bool:
