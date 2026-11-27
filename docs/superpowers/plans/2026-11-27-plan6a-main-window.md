@@ -1440,6 +1440,8 @@ git commit -m "feat(ui): SBX, playback, recording and mixer panes"
 
 ### Task 9: Main window
 
+> Revised after code review and the first live run: see commits 5e90c40, 8a85339.
+
 **Files:**
 - Create: `linuxblaster_control/ui/window.py`
 - Test: `tests/ui/test_window.py`
