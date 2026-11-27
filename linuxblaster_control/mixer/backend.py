@@ -19,7 +19,9 @@ class PyAlsaBackend:
         self._mixer = alsamixer.Mixer()
         self._mixer.attach(card)
         self._mixer.load()
-        self._controls = alsahcontrol.HControl(card)
+        # NONBLOCK: handle_events() must return when there is nothing to read.
+        # Opened blocking, it waited forever in snd_ctl_read and froze the UI.
+        self._controls = alsahcontrol.HControl(card, mode=alsahcontrol.open_mode["NONBLOCK"])
 
     # --- volumes and switches (alsamixer) -------------------------------------
 
