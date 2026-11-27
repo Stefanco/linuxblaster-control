@@ -157,3 +157,11 @@ def test_smart_volume_hint(qtbot, tmp_path):
     assert "Smart Volume" in panel.smart_volume_hint.text()
     panel.show_values(device_values(smart_volume=0.0))
     assert panel.smart_volume_hint.isHidden()
+
+
+def test_autoeq_button_asks_for_the_dialog(qtbot, tmp_path):
+    panel, _ = make(qtbot, tmp_path)
+    asked = []
+    panel.autoeq_requested.connect(lambda: asked.append(True))
+    panel.autoeq_button.click()
+    assert asked == [True]

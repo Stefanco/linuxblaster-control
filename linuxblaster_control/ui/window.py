@@ -15,9 +15,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from linuxblaster_control.autoeq.cache import Cache, default_cache_dir
+from linuxblaster_control.autoeq.database import load_bundled
+from linuxblaster_control.autoeq.update import load_cached_index
 from linuxblaster_control.device.state import Connection
+from linuxblaster_control.protocol.commands import OUTPUT_SPEAKERS
 from linuxblaster_control.protocol.features import FEATURES, OUTPUT
 from linuxblaster_control.mixer.controls import MIXER_CONTROLS
+from linuxblaster_control.ui.autoeq_dialog import AutoEqDialog
 from linuxblaster_control.ui.availability import effect_availability
 from linuxblaster_control.ui.controller import DIRECT_MODE_ON
 from linuxblaster_control.ui.panes import MixerPane, PlaybackPane, RecordingPane, SbxPane
@@ -52,14 +57,19 @@ def _on(flag: bool) -> str:
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, controller):
+    def __init__(self, controller, open_autoeq=None):
         super().__init__()
         self.setWindowTitle("Linuxblaster Control")
+        self._controller = controller
+        self._open_autoeq = open_autoeq or self._open_autoeq_dialog
+        self._autoeq_database = None
+        self._autoeq_cache = None
         self.sbx_pane = SbxPane(controller)
         self.playback_pane = PlaybackPane(controller)
         self.recording_pane = RecordingPane(controller)
         self.mixer_pane = MixerPane(controller)
         self.panes = [self.sbx_pane, self.playback_pane, self.recording_pane, self.mixer_pane]
+        self.sbx_pane.eq_panel.autoeq_requested.connect(self._autoeq_requested)
 
         self.nav = QListWidget()
         self.nav.addItems(NAVIGATION)
@@ -111,6 +121,20 @@ class MainWindow(QMainWindow):
         self.resize(1100, 760)
         self.connection_page.setText(STARTING_TEXT)
         self.status_text.setText("G6: looking")
+
+    def _autoeq_requested(self) -> None:
+        output = self._state.output if self._state is not None else None
+        self._open_autoeq(output == OUTPUT_SPEAKERS)
+
+    def _open_autoeq_dialog(self, output_is_speakers: bool) -> None:
+        # The database is loaded on first use, so starting the app stays quick.
+        if self._autoeq_database is None:
+            self._autoeq_cache = Cache(default_cache_dir())
+            self._autoeq_database = load_bundled()
+            load_cached_index(self._autoeq_database, self._autoeq_cache)
+        dialog = AutoEqDialog(self._controller, self._autoeq_database, self._autoeq_cache, output_is_speakers)
+        dialog.setParent(self, dialog.windowFlags())
+        dialog.exec()
 
     # --- slots for the bridges ---------------------------------------------------
 

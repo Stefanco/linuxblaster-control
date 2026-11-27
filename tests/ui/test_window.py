@@ -154,3 +154,12 @@ def test_panes_never_scroll_sideways(qtbot):
     window = make(qtbot)
     for index in range(window.stack.count()):
         assert window.stack.widget(index).horizontalScrollBarPolicy() == Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+
+
+def test_autoeq_dialog_opens_with_the_output(qtbot):
+    opened = []
+    window = MainWindow(FakeController(), open_autoeq=lambda output_is_speakers: opened.append(output_is_speakers))
+    qtbot.addWidget(window)
+    window.show_device_state(frozenset(FEATURES) | {"status", "output"}, state())
+    window.sbx_pane.eq_panel.autoeq_button.click()
+    assert opened == [True]  # the sample state's output is Speakers

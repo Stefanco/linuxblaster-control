@@ -57,6 +57,7 @@ class _PresetBox(QComboBox):
 
 class EqPanel(QFrame):
     message = Signal(str)  # something to tell the user briefly
+    autoeq_requested = Signal()
 
     def __init__(self, controller, presets_dir=None, ask_name=None, confirm=None):
         super().__init__()
@@ -86,12 +87,14 @@ class EqPanel(QFrame):
         self.save_button.clicked.connect(self._save_current)
         self.delete_button = QPushButton("Delete")
         self.delete_button.clicked.connect(self._delete_selected)
+        self.autoeq_button = QPushButton("AutoEq…")
+        self.autoeq_button.clicked.connect(self.autoeq_requested.emit)
 
         header = QHBoxLayout()
         header.addWidget(self.switch)
         header.addWidget(title)
         header.addStretch(1)
-        for widget in (self.presets, self.save_button, self.delete_button):
+        for widget in (self.presets, self.save_button, self.delete_button, self.autoeq_button):
             header.addWidget(widget)
 
         self.curve = EqCurve()
@@ -192,6 +195,7 @@ class EqPanel(QFrame):
         for control in self.controls.values():
             control.set_available(available)
         self.presets.setEnabled(available)
+        self.autoeq_button.setEnabled(available)
         self._update_save_button()
         if available:
             self._update_delete_button()
