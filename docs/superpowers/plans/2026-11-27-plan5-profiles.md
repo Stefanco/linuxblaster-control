@@ -483,6 +483,8 @@ git commit -m "feat(profiles): feature id table and value conversions"
 
 ### Task 3: Profile load, save, from state, differences
 
+Revised after code review: see commit 1ec9ff8.
+
 **Files:**
 - Create: `linuxblaster_control/profiles/profile.py`
 - Test: `tests/profiles/test_profile.py`
