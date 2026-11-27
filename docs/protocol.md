@@ -45,6 +45,34 @@ traffic because they use the same bus:device (3:9) and the same `5a` frames on i
 | Interface 3 is a second HID interface (consumer control, 0x83). Its 68-byte report descriptor has consumer usages e9/ea/e2 (volume up/down/mute) and vendor reports (15-byte in, 64-byte out, 64-byte feature). The official software does not use it in any capture | capture-derived | `usb_reset_custom-01 #16/#17` |
 | The device is UAC2 (AudioControl interface protocol 0x20). Mic monitoring and recording volume go through standard UAC requests on interface 0, not through the HID protocol | capture-derived | `sbc_startup-01 #5`; `set_mic_monitoring_on-01 #3`; `set_mic_recording_volume-multiple-01 #3` |
 
+## Live probe 2026-11-27 (verified)
+
+Read-only probe of our own G6 with `tools/probe.py --all` (15 reviewed queries, allowlist sha256
+`7734981758c1c6cf…`). Full output: `docs/evidence/probe-2026-11-27.txt`. Every query got exactly one
+reply; nothing else arrived. No reply contains the device serial (`HID_UNIQ`).
+
+Everything in this table is **verified** on our device, and overrides the lower status given for
+the same item further down.
+
+| Item | Result on our device |
+|---|---|
+| Frame layout `5a CMD LEN PAYLOAD`, zero-padded to 64 | Holds for every reply. `LEN` matches the payload length (e.g. `11` reply `LEN=08` = `01 00 96 07` + f32) |
+| Reply uses the request's command byte | Holds for all 15 queries |
+| hidraw write `0x00`+64 / read 64 | Works |
+| `06 01 01` ping | Reply echoes the request: `5a 06 01 01` |
+| `05`, `10`, `20`, `30` info | Replies identical to the captures (`05 04 1f`, `10 08 ef 67 74`, `20 04 97`, `30 04 30 01 10`) — so these are model/hardware info, not per-device data |
+| `07 01 02` firmware string | `2.1.201208.1030` (NUL-terminated, `LEN=10`). **Older than the captures' `2.1.250903.1324`** |
+| `15 01` range table | Byte-identical to `sbc_startup-01 #42` (96:0a ±6 step 0.5; 96:0b ±12 step 0.5; 96:17 300/10 step 0.5 — field order still a guess) |
+| `11` read, reply `01 00 FAM ID f32` | 96:07 = 1.0, 96:09 = 0.0 (no value bytes = 0.0), 95:04 = 1.0 |
+| `26 08 ff ff` status mask | `06` (captures: `05`) |
+| `2c 01 01` output | `02` (captures: `04`; `set_output_speakers` writes `02`) |
+| `6c 01 01` DAC filter | `01` (same as captures) |
+| `6c 01 02` filter list | Identical to the captures |
+| `3c 02 01` | `04 01 00 02`, identical to the captures |
+
+Meanings (which output `02` is, what the mask bits are, whether 96:07 is Crystalizer) are still
+capture-derived; they become verified once compared with the device's visible state or a write test.
+
 ## Frame layout
 
 The same layout is used in both directions:

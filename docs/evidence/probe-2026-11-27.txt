@@ -1,0 +1,47 @@
+allowlist: /home/user/Workspace/fun/linuxblaster_control/docs/evidence/query_allowlist.txt
+sha256: 7734981758c1c6cfddb424c6aca4c839782d26e414dcb6fcc8380c6c8613a089
+> ping: 5a 06 01 01
+< 5a 06 01 01 (+60 zeros)
+
+> info_05: 5a 05
+< 5a 05 04 1f (+60 zeros)
+
+> info_10: 5a 10
+< 5a 10 08 ef 67 74 (+58 zeros)
+
+> info_20: 5a 20
+< 5a 20 04 97 (+60 zeros)
+
+> info_30: 5a 30
+< 5a 30 04 30 01 10 (+58 zeros)
+
+> firmware_version: 5a 07 01 02
+< 5a 07 10 32 2e 31 2e 32 30 31 32 30 38 2e 31 30 33 30 (+46 zeros)
+
+> param_ranges: 5a 15 01
+< 5a 15 2c 00 03 96 0a 00 00 c0 40 00 00 c0 c0 00 00 00 3f 96 0b 00 00 40 41 00 00 40 c1 00 00 00 3f 96 17 00 00 96 43 00 00 20 41 00 00 00 3f (+17 zeros)
+
+> read_param_96_07: 5a 11 03 01 96 07
+< 5a 11 08 01 00 96 07 00 00 80 3f (+53 zeros)
+
+> read_param_96_09: 5a 11 03 01 96 09
+< 5a 11 08 01 00 96 09 (+57 zeros)
+
+> read_param_95_04: 5a 11 03 01 95 04
+< 5a 11 08 01 00 95 04 00 00 80 3f (+53 zeros)
+
+> feature_status_mask: 5a 26 03 08 ff ff
+< 5a 26 0b 08 ff ff 06 (+57 zeros)
+
+> output_current: 5a 2c 01 01
+< 5a 2c 05 01 02 (+59 zeros)
+
+> filter_current: 5a 6c 01 01
+< 5a 6c 03 01 01 (+59 zeros)
+
+> filter_capabilities: 5a 6c 01 02
+< 5a 6c 0e 02 05 85 00 01 00 02 00 03 00 04 00 05 (+48 zeros)
+
+> status_3c_01: 5a 3c 02 01
+< 5a 3c 04 01 00 02 (+58 zeros)
+
