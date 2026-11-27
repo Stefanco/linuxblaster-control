@@ -70,7 +70,7 @@ Checked on Fedora 45. Unplug and replug the G6 once after installing.
 In your flake:
 
 ```nix
-inputs.linuxblaster-control.url = "path:/path/to/linuxblaster_control";  # or a git URL
+inputs.linuxblaster-control.url = "git+file:///path/to/linuxblaster_control";  # or a git URL
 
 # in the NixOS configuration
 imports = [ inputs.linuxblaster-control.nixosModules.default ];
@@ -78,7 +78,8 @@ programs.linuxblaster-control.enable = true;
 # programs.linuxblaster-control.loadAudioDriverEarly = true;  # see "No sound after boot"
 ```
 
-The module installs the app and the access rule. `packaging/nix/build.sh` builds
+The module installs the app and the access rule. The package is built from your
+own nixpkgs; `programs.linuxblaster-control.package` replaces it. `packaging/nix/build.sh` builds
 and checks the package in a container; `nix run .` starts it from a checkout.
 
 ### AppImage (any distribution)

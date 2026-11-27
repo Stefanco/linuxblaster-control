@@ -1,15 +1,20 @@
 # NixOS module:  imports = [ linuxblaster-control.nixosModules.default ];
 #                programs.linuxblaster-control.enable = true;
-self:
 { config, lib, pkgs, ... }:
 
 let
   cfg = config.programs.linuxblaster-control;
-  package = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
 in
 {
   options.programs.linuxblaster-control = {
     enable = lib.mkEnableOption "Linuxblaster Control for the Sound BlasterX G6";
+    package = lib.mkOption {
+      type = lib.types.package;
+      # Built from the nixpkgs of your system, not from the one this flake locks.
+      default = pkgs.callPackage ./package.nix { };
+      defaultText = lib.literalExpression "pkgs.callPackage ./package.nix { }";
+      description = "The linuxblaster-control package to install.";
+    };
     loadAudioDriverEarly = lib.mkOption {
       type = lib.types.bool;
       default = false;
@@ -22,8 +27,8 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    environment.systemPackages = [ package ];
-    services.udev.packages = [ package ];
+    environment.systemPackages = [ cfg.package ];
+    services.udev.packages = [ cfg.package ];
     boot.initrd.kernelModules = lib.mkIf cfg.loadAudioDriverEarly [ "snd_usb_audio" ];
   };
 }
