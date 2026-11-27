@@ -65,12 +65,14 @@ the same item further down.
 | `15 01` range table | Byte-identical to `sbc_startup-01 #42` (96:0a ±6 step 0.5; 96:0b ±12 step 0.5; 96:17 300/10 step 0.5 — field order still a guess) |
 | `11` read, reply `01 00 FAM ID f32` | 96:07 = 1.0, 96:09 = 0.0 (no value bytes = 0.0), 95:04 = 1.0 |
 | `26 08 ff ff` status mask | `06` (captures: `05`) |
-| `2c 01 01` output | `02` (captures: `04`; `set_output_speakers` writes `02`) |
+| `2c 01 01` output | `02` (captures: `04`; `set_output_speakers` writes `02`). **`02` = Speakers: verified** — user confirmed the G6 was on Speakers during the probe |
 | `6c 01 01` DAC filter | `01` (same as captures) |
 | `6c 01 02` filter list | Identical to the captures |
 | `3c 02 01` | `04 01 00 02`, identical to the captures |
 
-Meanings (which output `02` is, what the mask bits are, whether 96:07 is Crystalizer) are still
+Device context: this G6 was never configured with the official software, so the values above are its own defaults; it has no LEDs that show effect state, so effect meanings can't be confirmed by looking.
+
+Meanings (what the mask bits are, whether 96:07 is Crystalizer) are still
 capture-derived; they become verified once compared with the device's visible state or a write test.
 
 ## Frame layout
