@@ -374,6 +374,8 @@ git commit -m "feat(ui): run downloads in the background"
 
 ### Task 4: AutoEq dialog
 
+Revised after code review: see commit bd21fcb.
+
 **Files:**
 - Create: `linuxblaster_control/ui/autoeq_dialog.py`
 - Test: `tests/ui/test_autoeq_dialog.py`
