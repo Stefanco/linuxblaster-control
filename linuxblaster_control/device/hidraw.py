@@ -5,9 +5,12 @@ one 64-byte output report, without a report ID. hidraw therefore expects a
 leading 0x00 on writes and returns plain 64-byte reports on reads.
 """
 
+import logging
 import os
 import select
 from pathlib import Path
+
+log = logging.getLogger(__name__)
 
 G6_HID_ID = "0003:0000041E:00003256"
 # The G6 has two HID interfaces. Only interface 4 is the control interface.
@@ -67,6 +70,7 @@ class HidrawDevice:
         if len(payload) > REPORT_SIZE:
             raise ValueError(f"report payload is {len(payload)} bytes, max {REPORT_SIZE}")
         padded = payload + bytes(REPORT_SIZE - len(payload))
+        log.debug("sent %s", _hex(payload))  # shown with --debug
         written = os.write(self.fd, NO_REPORT_ID + padded)
         if written < REPORT_SIZE + 1:
             raise OSError(f"short write: {written} of {REPORT_SIZE + 1} bytes")
@@ -85,7 +89,9 @@ class HidrawDevice:
         poller.register(self.fd, select.POLLIN)
         if not poller.poll(timeout * 1000):
             return None
-        return os.read(self.fd, REPORT_SIZE)
+        report = os.read(self.fd, REPORT_SIZE)
+        log.debug("received %s", _hex(report))
+        return report
 
     def close(self) -> None:
         if self.fd >= 0:
@@ -97,3 +103,16 @@ class HidrawDevice:
 
     def __exit__(self, *exc_info) -> None:
         self.close()
+
+
+def _hex(report: bytes) -> str:
+    """A report as hex for the debug log, without the zero padding.
+
+    A frame is 5a CMD LEN PAYLOAD, so its length is known; anything else is
+    shown with only trailing zeros removed.
+    """
+    if len(report) >= 3 and report[0] == 0x5A:
+        report = report[: 3 + report[2]]
+    else:
+        report = report.rstrip(b"\x00")
+    return report.hex(" ")

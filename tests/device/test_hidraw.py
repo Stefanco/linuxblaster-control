@@ -1,3 +1,4 @@
+import logging
 import os
 from pathlib import Path
 
@@ -75,3 +76,25 @@ def test_find_control_node_skips_entry_without_uevent(tmp_path):
     (tmp_path / "hidraw0" / "device").mkdir(parents=True)  # no uevent file
     fake_hidraw(tmp_path, "hidraw1", G6 + "HID_PHYS=usb-1/input4\n")
     assert find_control_node(tmp_path, Path("/dev")) == Path("/dev/hidraw1")
+
+
+def test_frames_are_logged_at_debug_level(caplog):
+    # --debug shows every frame; trailing zero padding is left out.
+    read_end, write_end = os.pipe()
+    with caplog.at_level(logging.DEBUG, logger="linuxblaster_control.device.hidraw"):
+        with HidrawDevice(write_end) as device:
+            device.write_report(b"\x5a\x06\x01\x01")
+    os.close(read_end)
+    assert "sent 5a 06 01 01" in caplog.text
+    assert "sent 5a 06 01 01 00" not in caplog.text
+
+
+def test_received_frames_are_logged(caplog):
+    read_end, write_end = os.pipe()
+    with caplog.at_level(logging.DEBUG, logger="linuxblaster_control.device.hidraw"):
+        with HidrawDevice(read_end) as device:
+            os.write(write_end, b"\x5a\x02\x0a\x12\x00" + bytes(59))
+            device.read_report(timeout=0.1)
+    os.close(write_end)
+    # An ack is 5a 02 LEN=0a + 10 payload bytes: status 00 is kept, the padding isn't.
+    assert "received 5a 02 0a 12 00 00 00 00 00 00 00 00\n" in caplog.text
