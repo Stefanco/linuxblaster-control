@@ -142,6 +142,28 @@ Evidence: the write-test files above, `button-watch-scout-2026-11-27.txt`,
   is still unproven.
 - Final state after testing (user's choice): Speakers, SBX off, Scout off, DAC filter `01`, no effects.
 
+## SBX effects identified by ear (2026-11-27)
+
+`tools/listen_test.py` switched each effect on and off (4 s or 8 s phases, 3 rounds) with the level
+set high, while the user listened on speakers at their normal volume (~25 %). Addresses came from
+the reference app (hints); the user's report decides. Every run restored all values and SBX master.
+Evidence: `docs/evidence/listen-*-2026-11-27.txt`.
+
+| Effect | Switch | Level | Test level | Heard | Status |
+|---|---|---|---|---|---|
+| Crystalizer (calibration) | 96:07 | 96:08 | 1.0 | clear 4 s pattern (brighter) | **verified** (switch was already verified; level 96:08 used, not judged separately) |
+| Surround | 96:00 | 96:01 | 1.0 | wider / more spacious | **verified by ear** |
+| Dialog+ | 96:02 | 96:03 | 1.0 | voices louder / clearer | **verified by ear** |
+| Smart Volume | 96:04 | 96:05 | 1.0, also 8 s phases | no audible difference | **experimental**: writable; supported by the Scout preset using 96:04/05 |
+| Bass | 96:18 | 96:19 | 0.6 unclear, 1.0 with 8 s phases audible | more bass at 1.0 | **verified by ear** |
+
+Not tested yet: 96:06 (Smart Volume mode, hint), 96:17 (Surround Distance per the hint; writable
+10–300), 97:02 (Decoder, hint; only affects Dolby input on Optical In), recording-side 95:xx
+(needs a microphone).
+
+Timing note: one write ack took longer than 0.5 s while audio was playing
+(`listen-crystalizer-2026-11-27.txt`). The session timeout is now 2 s.
+
 ## Claims from the spec (§4.6)
 
 | # | Claim | Result | Evidence |

@@ -1,0 +1,27 @@
+== bass (switch 96:18, level 96:19; reference hint)
+level 96:19 set to 0.6 for the test
+EFFECT ON
+effect off
+EFFECT ON
+effect off
+EFFECT ON
+effect off
+restored
+== bass (switch 96:18, level 96:19; reference hint)
+level 96:19 set to 0.6 for the test
+EFFECT ON
+effect off
+EFFECT ON
+effect off
+EFFECT ON
+effect off
+restored
+== bass (switch 96:18, level 96:19; reference hint)
+level 96:19 set to 1 for the test
+EFFECT ON
+effect off
+EFFECT ON
+effect off
+EFFECT ON
+effect off
+restored
