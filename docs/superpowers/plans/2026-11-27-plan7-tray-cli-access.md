@@ -1063,6 +1063,7 @@ INSTALL_SCRIPT = f"""set -eu
 dir=/etc/udev/rules.d
 mkdir -p "$dir"
 tmp=$(mktemp "$dir/.{RULE_NAME}.XXXXXX")
+trap 'rm -f "$tmp"' EXIT  # after a failure, leave nothing half-done behind
 printf '%s\\n' {_RULE_LINES} > "$tmp"
 chmod 644 "$tmp"
 mv -f "$tmp" "$dir/{RULE_NAME}"

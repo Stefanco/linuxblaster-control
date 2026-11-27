@@ -19,6 +19,7 @@ def test_script_is_a_constant_shell_script_without_user_input():
     assert "/etc/udev/rules.d" in INSTALL_SCRIPT
     assert "/tmp" not in INSTALL_SCRIPT  # temp file is created next to the rule, not in /tmp
     assert "udevadm control --reload" in INSTALL_SCRIPT
+    assert "trap 'rm -f" in INSTALL_SCRIPT  # no temp file left in /etc after a failure
     assert "0003:0000041E:00003256" in INSTALL_SCRIPT  # only the G6's hidraw nodes are triggered
     subprocess.run(["sh", "-n", "-c", INSTALL_SCRIPT], check=True)  # valid shell syntax
 
