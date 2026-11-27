@@ -8,6 +8,7 @@ speakers silent until the output is selected again (docs/protocol.md).
 from PySide6.QtCore import QObject, Signal
 
 from linuxblaster_control.mixer.controls import MIXER_CONTROLS
+from linuxblaster_control.profiles.apply import apply_changes
 
 DIRECT_MODE_ON = MIXER_CONTROLS["clock_source"].items.index("Stereo Direct")
 DIRECT_MODE_OFF = MIXER_CONTROLS["clock_source"].items.index("DSP Clock")
@@ -39,3 +40,8 @@ class Controller(QObject):
         if not on:
             self._device.worker.reselect_output()
             self.message.emit(DIRECT_MODE_OFF_MESSAGE)
+
+    def apply_changes(self, changes: dict) -> None:
+        """Apply several settings at once (a preset, a profile) in the verified order."""
+        for note in apply_changes(changes, self._device.worker, self._mixer):
+            self.message.emit(note)

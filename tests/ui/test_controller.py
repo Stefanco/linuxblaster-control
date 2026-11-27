@@ -65,3 +65,12 @@ def test_leaving_direct_mode_without_a_mixer_still_selects_the_output():
     device = FakeDeviceBridge()
     Controller(device, NoMixer()).set_direct_mode(False)
     assert device.worker.calls == [("reselect_output",)]
+
+
+def test_apply_changes_uses_the_verified_order(qtbot):
+    controller, worker, mixer = make()
+    messages = []
+    controller.message.connect(messages.append)
+    controller.apply_changes({"eq": 1.0, "eq_preamp": -4.0, "eq_31hz": 4.0, "scout": True})
+    assert worker.calls == [("set_feature", "eq_preamp", -4.0), ("set_feature", "eq_31hz", 4.0), ("set_feature", "eq", 1.0)]
+    assert any("Scout button" in message for message in messages)
