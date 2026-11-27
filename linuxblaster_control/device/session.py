@@ -8,6 +8,7 @@ that are not valid frames are kept in `unparsed` and otherwise ignored.
 """
 
 import time
+from collections import deque
 from collections.abc import Callable
 
 from linuxblaster_control.protocol import commands
@@ -21,6 +22,8 @@ from linuxblaster_control.protocol.params import (
 )
 
 DRAIN_QUIET_TIME = 0.02
+# Keep only the newest frames: the worker runs for hours.
+TRAFFIC_LIMIT = 500
 # A device that keeps sending must not hang drain() forever.
 MAX_DRAIN_FRAMES = 64
 
@@ -37,7 +40,7 @@ class Session:
         self.device = device
         self.timeout = timeout
         self.notifications: list[Frame] = []
-        self.traffic: list[tuple[str, bytes]] = []
+        self.traffic: deque[tuple[str, bytes]] = deque(maxlen=TRAFFIC_LIMIT)
         self.unparsed: list[bytes] = []
 
     # --- generic -------------------------------------------------------

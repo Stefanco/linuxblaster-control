@@ -88,7 +88,7 @@ def test_traffic_log_records_both_directions():
     device = ScriptedDevice({read_request(CRYSTALIZER): [h("5a 11 08 01 00 96 07 00 00 80 3f")]})
     session = Session(device)
     session.read_param(CRYSTALIZER)
-    assert session.traffic == [
+    assert list(session.traffic) == [
         (">", read_request(CRYSTALIZER)),
         ("<", h("5a 11 08 01 00 96 07 00 00 80 3f").ljust(64, b"\x00")),
     ]
@@ -173,3 +173,13 @@ def test_timeout_fires_while_unrelated_frames_keep_arriving():
     session = Session(AlwaysFrameDevice(), timeout=0.05)
     with pytest.raises(DeviceError, match="no answer"):
         session.read_param(CRYSTALIZER)
+
+
+def test_traffic_log_is_bounded():
+    from linuxblaster_control.device.session import TRAFFIC_LIMIT
+
+    device = ScriptedDevice({read_request(CRYSTALIZER): [h("5a 11 08 01 00 96 07 00 00 80 3f")]})
+    session = Session(device)
+    for _ in range(TRAFFIC_LIMIT):
+        session.read_param(CRYSTALIZER)
+    assert len(session.traffic) == TRAFFIC_LIMIT
