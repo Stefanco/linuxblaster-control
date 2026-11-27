@@ -18,6 +18,17 @@ def read_all(session: Session, state: DeviceState, changed: set[str]) -> None:
     update_output(session, state, changed)
     update_dac_filter(session, state, changed)
     update_status(session, state, changed)
+    status_read = state.status
+    read_features(session, state, changed)
+    # SBX or Scout switched while the features were read (e.g. a button
+    # press): the features read before the switch show the old mode.
+    # Read them all once more, but only once, so a device that keeps
+    # switching can't keep the worker reading.
+    if sbx_or_scout_changed(status_read, state.status):
+        read_features(session, state, changed)
+
+
+def read_features(session: Session, state: DeviceState, changed: set[str]) -> None:
     for key in FEATURES:
         update_feature(session, state, key, changed)
 

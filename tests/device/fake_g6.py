@@ -32,6 +32,8 @@ class FakeG6:
         self.reject_writes = False
         self.notify_before_ack = False  # True: a param write's value report comes before the ack
         self.silent = False  # True: accept requests but never answer
+        # A param: Scout is pressed (once) just before the device answers a read of it.
+        self.press_scout_on_read: Param | None = None
         self.unplugged = False
         self.written: list[bytes] = []
         self._queue: list[bytes] = []
@@ -98,7 +100,11 @@ class FakeG6:
         if command == commands.PING:
             return [build_frame(commands.PING, payload)]
         if command == READ_PARAM:
-            return [self._value_report(Param(payload[1], payload[2]))]
+            param = Param(payload[1], payload[2])
+            if param == self.press_scout_on_read:
+                self.press_scout_on_read = None
+                self.press_scout()  # its reports arrive before the answer
+            return [self._value_report(param)]
         if command == WRITE_PARAM:
             return self._write_param(Param(payload[1], payload[2]), VALUE.unpack(payload[3:7])[0])
         if command == commands.GLOBAL and payload[0] == commands.GLOBAL_STATUS_MASK:

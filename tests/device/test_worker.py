@@ -446,3 +446,26 @@ def test_connect_is_asked_to_stop_once_the_worker_stops(events):
     worker.step(timeout=0)
     assert answers == [False, True]
     worker.close()
+
+
+# --- SBX or Scout switched during a full read ----------------------------------
+
+MIDDLE_FEATURE = FEATURES[list(FEATURES)[len(FEATURES) // 2]].param
+
+
+def test_refresh_reads_again_when_scout_changes_midway(worker, fake, events):
+    sent_before = len(fake.written)
+    fake.press_scout_on_read = MIDDLE_FEATURE
+    worker.refresh()
+    worker.step(timeout=0)
+    assert last_state(events).status.scout is True
+    assert len(param_reads(fake, since=sent_before)) == 2 * len(FEATURES)
+
+
+def test_output_write_reads_again_when_scout_changes_midway(worker, fake, events):
+    sent_before = len(fake.written)
+    fake.press_scout_on_read = MIDDLE_FEATURE
+    worker.set_choice("output", commands.OUTPUT_HEADPHONES)
+    worker.step(timeout=0)
+    assert last_state(events).status.scout is True
+    assert len(param_reads(fake, since=sent_before)) == 2 * len(FEATURES)
