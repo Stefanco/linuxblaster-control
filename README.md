@@ -16,6 +16,7 @@ checked on a real G6 first; see [docs/protocol.md](docs/protocol.md).
 - **AutoEq:** pick your headphones from about 8800 measured models (bundled,
   can be updated from the internet) and apply the correction.
 - **Playback and recording:** output (speakers/headphones), DAC filter,
+  microphone noise reduction,
   Direct Mode, volumes and switches of the G6's mixer.
 - **Profiles:** save and load all settings; the same files and folder as the
   original *linuxblaster_control* app (`~/.local/share/linuxblaster/profiles/`).
