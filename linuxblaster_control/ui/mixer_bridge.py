@@ -101,8 +101,14 @@ class MixerBridge(QObject):
         try:
             keys = self._mixer.handle_events()
         except MixerError as error:
-            log.warning("mixer lost: %s", error)
-            self._lost()
+            # Seen after a Scout button press (2026-11-27): pyalsa failed while
+            # processing an event although the device was fine. Open the mixer
+            # again right away; only if that fails is the mixer really gone.
+            log.info("mixer events failed (%s); opening the mixer again", error)
+            self._close()
+            self._try_open()
+            if self._mixer is None:
+                self._lost()
             return
         self._emit(keys)
 

@@ -24,6 +24,7 @@ class FakeBackend:
             elif control.kind is MixerKind.SWITCH:
                 self.switches[side] = True
         self.fail = False
+        self.fail_next_events = False
         self.closed = False
         self._read_fd, self._write_fd = os.pipe()
 
@@ -72,6 +73,11 @@ class FakeBackend:
     def handle_events(self):
         while self._pending():
             os.read(self._read_fd, 1)
+        if self.fail_next_events:
+            # Like pyalsa after a Scout button press: processing fails once
+            # although the device is fine.
+            self.fail_next_events = False
+            raise SystemError("handle_events returned a result with an exception set")
 
     def close(self):
         if not self.closed:

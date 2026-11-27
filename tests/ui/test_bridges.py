@@ -166,3 +166,24 @@ def test_mixer_bridge_ignores_a_bad_value(qtbot):
     assert bridge.available
     assert backend.choices["PCM Capture Source"] == 0
     bridge.stop()
+
+
+def test_mixer_bridge_reopens_at_once_when_event_handling_fails(qtbot):
+    backends = [FakeBackend(), FakeBackend()]
+    opened = []
+
+    def open_mixer():
+        opened.append(backends[len(opened)])
+        return Mixer(opened[-1])
+
+    bridge = MixerBridge(open_mixer=open_mixer, retry_ms=10_000)
+    bridge.start()
+    lost = []
+    bridge.available_changed.connect(lambda available: lost.append(available) if not available else None)
+    backends[0].fail_next_events = True
+    with qtbot.waitSignal(bridge.values_changed):
+        backends[0].change_from_outside("Speaker", False, -30.0)
+    assert len(opened) == 2  # opened again right away, no 2 s gap
+    assert bridge.available
+    assert lost == []  # never reported as unavailable
+    bridge.stop()
