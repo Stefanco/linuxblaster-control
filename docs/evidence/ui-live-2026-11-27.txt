@@ -1,0 +1,8 @@
+First live UI check, 2026-11-27 (user on KDE Plasma, Wayland; G6 on speakers)
+
+Run 1: window froze (UI thread blocked in snd_ctl_read), then exit 134 (Qt abort after
+the compositor dropped the unresponsive client). Root cause: pyalsa HControl opened in
+blocking mode; handle_events() waited forever without an event. Fixed in 5e90c40
+(HControl NONBLOCK) with a live regression test (tests/mixer/test_backend_live.py).
+
+Run 2 (with the fix): user reported "works". Request: equalizer presets (planned for 6b).
