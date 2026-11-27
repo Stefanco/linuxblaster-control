@@ -2,7 +2,7 @@
 
 python3Packages.buildPythonApplication {
   pname = "linuxblaster-control";
-  version = "0.1.1";
+  version = "0.1.2";
   pyproject = true;
   src = lib.cleanSource ../..;
 

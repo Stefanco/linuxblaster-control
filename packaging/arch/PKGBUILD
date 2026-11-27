@@ -1,6 +1,6 @@
 # Build: run ./make-source.sh, then makepkg -si (see the README).
 pkgname=linuxblaster-control
-pkgver=0.1.1
+pkgver=0.1.2
 pkgrel=1
 pkgdesc="Control the Creative Sound BlasterX G6 USB DAC/amp: SBX effects, EQ, AutoEq, mixer"
 arch=('any')

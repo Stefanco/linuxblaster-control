@@ -1,5 +1,5 @@
 Name:           linuxblaster-control
-Version:        0.1.1
+Version:        0.1.2
 Release:        1%{?dist}
 Summary:        Control the Creative Sound BlasterX G6 USB DAC/amp
 License:        MIT
@@ -52,5 +52,7 @@ export QT_QPA_PLATFORM=offscreen
 %{_udevrulesdir}/70-linuxblaster-control.rules
 
 %changelog
+* Fri Nov 27 2026 Linuxblaster Control <noreply@invalid> - 0.1.2-1
+- Packages for other distributions, --self-test, fixes
 * Fri Nov 27 2026 Linuxblaster Control <noreply@invalid> - 0.1.1-1
 - First Fedora package

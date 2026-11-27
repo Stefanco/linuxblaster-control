@@ -1,3 +1,10 @@
+linuxblaster-control (0.1.2) unstable; urgency=medium
+
+  * Debian, Fedora, Nix and AppImage packages; hidden --self-test.
+  * Fixes for Python 3.11-3.13 and AppImage autostart; visible autostart box.
+
+ -- Linuxblaster Control <noreply@invalid>  Fri, 27 Nov 2026 17:30:00 +0100
+
 linuxblaster-control (0.1.1) unstable; urgency=medium
 
   * First Debian package.
