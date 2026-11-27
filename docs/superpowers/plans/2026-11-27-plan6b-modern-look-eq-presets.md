@@ -924,6 +924,8 @@ git commit -m "feat(ui): controller applies several changes in order"
 
 ### Task 7: EQ panel and effect cards
 
+Revised after code review: see commit 364edc8.
+
 **Files:**
 - Create: `linuxblaster_control/ui/eq_panel.py`, `linuxblaster_control/ui/effect_card.py`
 - Test: `tests/ui/test_eq_panel.py`
