@@ -21,7 +21,7 @@ from linuxblaster_control.device import requests
 from linuxblaster_control.device.connection import Connected, connect
 from linuxblaster_control.device.reads import apply_notifications, read_all, sbx_or_scout_changed
 from linuxblaster_control.device.request_queue import RequestQueue
-from linuxblaster_control.device.requests import REFRESH
+from linuxblaster_control.device.requests import REFRESH, RESELECT_OUTPUT
 from linuxblaster_control.device.session import DeviceError
 from linuxblaster_control.device.state import Connection, DeviceState
 from linuxblaster_control.protocol.features import CHOICES, FEATURES
@@ -94,6 +94,10 @@ class DeviceWorker:
 
     def refresh(self) -> None:
         self._queue(REFRESH, None)
+
+    def reselect_output(self) -> None:
+        """Select the current output again (needed after leaving Direct Mode)."""
+        self._queue(RESELECT_OUTPUT, None)
 
     def _queue(self, key: str, value: float | None) -> None:
         if self._stopping:

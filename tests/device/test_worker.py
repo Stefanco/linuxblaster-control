@@ -484,3 +484,14 @@ def test_a_connect_that_raises_is_still_paced(events):
     worker.step(timeout=0)  # too early for another attempt
     assert len(attempts) == 1
     worker.close()
+
+
+def test_reselect_output_switches_away_and_back(worker, fake):
+    from linuxblaster_control.protocol.commands import output_write_request
+
+    before = len(fake.written)
+    worker.reselect_output()
+    worker.step(timeout=0)
+    writes = [r for r in fake.written[before:] if r[1] == commands.OUTPUT and r[3] == commands.SUB_WRITE]
+    assert writes == [output_write_request(commands.OUTPUT_HEADPHONES), output_write_request(commands.OUTPUT_SPEAKERS)]
+    assert fake.output == commands.OUTPUT_SPEAKERS
