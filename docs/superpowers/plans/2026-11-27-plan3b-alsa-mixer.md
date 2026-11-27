@@ -248,6 +248,8 @@ git commit -m "feat(mixer): control table"
 
 ### Task 3: Fake backend and `Mixer`
 
+Revised after code review: see commit 9744212.
+
 **Files:**
 - Create: `tests/mixer/fake_backend.py`
 - Create: `linuxblaster_control/mixer/mixer.py`
