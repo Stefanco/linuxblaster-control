@@ -6,6 +6,8 @@ disappears, the notifiers are switched off, the mixer is closed, and a timer
 looks for the card again.
 """
 
+from __future__ import annotations
+
 import logging
 
 from PySide6.QtCore import QObject, QSocketNotifier, QTimer, Signal

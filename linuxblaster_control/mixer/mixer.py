@@ -14,6 +14,8 @@ Errors: `set()` raises MixerError (device problem) or ValueError (bad input),
 nothing else (KeyError for an unknown key aside).
 """
 
+from __future__ import annotations
+
 import math
 
 from linuxblaster_control.mixer.controls import MIXER_CONTROLS, MixerControl, MixerKind
