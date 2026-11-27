@@ -51,3 +51,11 @@ def test_entry_is_valid(config_home):
     autostart.enable(["/usr/bin/linuxblaster-control"])
     result = subprocess.run(["desktop-file-validate", str(entry_file(config_home))], capture_output=True, text=True)
     assert result.returncode == 0 and result.stdout == "", result.stdout
+
+
+def test_inside_an_appimage_the_appimage_file_is_started(monkeypatch):
+    # Inside an AppImage, sys.executable lives under a temporary /tmp/.mount_*
+    # folder that is gone after log-out; $APPIMAGE is the .AppImage file itself.
+    monkeypatch.setenv("APPIMAGE", "/home/me/Apps/Linuxblaster_Control.AppImage")
+    monkeypatch.setattr(autostart.shutil, "which", lambda name: "/usr/bin/linuxblaster-control")
+    assert autostart.app_command() == ["/home/me/Apps/Linuxblaster_Control.AppImage"]

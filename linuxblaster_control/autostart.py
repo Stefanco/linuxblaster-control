@@ -31,7 +31,12 @@ def is_enabled() -> bool:
 
 
 def app_command() -> list[str]:
-    """How to start this app: the installed launcher, else this Python with -m."""
+    """How to start this app: the AppImage, the installed launcher, or this Python with -m."""
+    # The AppImage runtime sets $APPIMAGE to the .AppImage file; sys.executable
+    # would point into its temporary mount, which is gone after log-out.
+    appimage = os.environ.get("APPIMAGE")
+    if appimage:
+        return [appimage]
     installed = shutil.which("linuxblaster-control")
     if installed:
         return [installed]
